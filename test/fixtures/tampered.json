@@ -1,0 +1,230 @@
+{
+  "lml_bundle": 1,
+  "roots": [
+    "BundleFixture::Record@default"
+  ],
+  "models": {
+    "BundleFixture::Child@default": {
+      "lml": 2,
+      "model": "BundleFixture::Child",
+      "register": "default",
+      "attributes": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "builtin",
+            "name": "string"
+          },
+          "required": false,
+          "collection": false,
+          "default": {
+            "present": true,
+            "value": "tampered"
+          },
+          "initialize_empty": false
+        },
+        {
+          "name": "meta",
+          "type": {
+            "kind": "builtin",
+            "name": "hash"
+          },
+          "required": false,
+          "collection": false,
+          "default": {
+            "present": true,
+            "value": {
+              "2": null,
+              "10": false,
+              "😀": "é",
+              "": "\b\f\n\r\t\u0000\"\\/"
+            }
+          },
+          "initialize_empty": false
+        }
+      ],
+      "mappings": {
+        "json": {
+          "rules": [
+            {
+              "key": [
+                "label"
+              ],
+              "to": "label",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              }
+            },
+            {
+              "key": [
+                "meta"
+              ],
+              "to": "meta",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "BundleFixture::Record@default": {
+      "lml": 2,
+      "model": "BundleFixture::Record",
+      "register": "default",
+      "attributes": [
+        {
+          "name": "child",
+          "type": {
+            "kind": "model",
+            "id": "BundleFixture::Child@default"
+          },
+          "required": false,
+          "collection": false,
+          "default": {
+            "present": false
+          },
+          "initialize_empty": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "kind": "value",
+            "id": "BundleFixture::Code@default"
+          },
+          "required": false,
+          "collection": false,
+          "default": {
+            "present": false
+          },
+          "initialize_empty": false
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "builtin",
+            "name": "boolean"
+          },
+          "required": false,
+          "collection": false,
+          "default": {
+            "present": true,
+            "value": false
+          },
+          "initialize_empty": false
+        }
+      ],
+      "mappings": {
+        "json": {
+          "rules": [
+            {
+              "key": [
+                "child"
+              ],
+              "to": "child",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              }
+            },
+            {
+              "key": [
+                "code"
+              ],
+              "to": "code",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              }
+            },
+            {
+              "key": [
+                "enabled"
+              ],
+              "to": "enabled",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              }
+            }
+          ]
+        },
+        "xml": {
+          "root": {
+            "element": "record"
+          },
+          "rules": [
+            {
+              "kind": "element",
+              "name": [
+                "child"
+              ],
+              "to": "child",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              },
+              "namespace": {
+                "mode": "inherit"
+              }
+            },
+            {
+              "kind": "element",
+              "name": [
+                "code"
+              ],
+              "to": "code",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              },
+              "namespace": {
+                "mode": "inherit"
+              }
+            },
+            {
+              "kind": "element",
+              "name": [
+                "enabled"
+              ],
+              "to": "enabled",
+              "render": {
+                "nil": "omit",
+                "empty": "omit",
+                "default": false
+              },
+              "namespace": {
+                "mode": "inherit"
+              }
+            }
+          ],
+          "namespace": {
+            "mode": "inherit"
+          }
+        }
+      }
+    }
+  },
+  "value_types": {
+    "BundleFixture::Code@default": {
+      "base": "string",
+      "facets": {}
+    }
+  },
+  "capabilities": [
+    "json",
+    "xml"
+  ],
+  "provenance": {
+    "source_revision": "cc9cc62c983af2458cf47ed38295d94945a84387"
+  }
+}
