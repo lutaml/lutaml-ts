@@ -5,15 +5,15 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/src/validate.d.ts",
-      "import": "./dist/src/validate.js"
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
     }
   },
   "files": ["dist/src"],
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/test/validate.test.js",
+    "test": "npm run build && node --test dist/test/validate.test.js dist/test/emit.test.js",
     "prepack": "npm run build"
   },
   "devDependencies": {
