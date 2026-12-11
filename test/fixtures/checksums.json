@@ -1,0 +1,7 @@
+{
+  "bundle": "sha256:3bd6aa9b7ef8e98c8605192fffb97290c6172dc95438b3f006cb5820beda4183",
+  "models": {
+    "BundleFixture::Child@default": "sha256:6193d8bd3b3c7b0b407c39ab2985ce2555dc09d3f6fc93042c14ae86d8f379cd",
+    "BundleFixture::Record@default": "sha256:f62cb9d124505197d1b52f59f4225d9a26b6f0e4c75a505a3b13d7384a9e8894"
+  }
+}

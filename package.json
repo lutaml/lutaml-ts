@@ -1,0 +1,23 @@
+{
+  "name": "lutaml-model-ts",
+  "version": "0.1.0",
+  "description": "LML bundle validation for TypeScript",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/validate.d.ts",
+      "import": "./dist/src/validate.js"
+    }
+  },
+  "files": ["dist/src"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/validate.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "typescript": "5.8.3"
+  }
+}
