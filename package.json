@@ -1,7 +1,7 @@
 {
-  "name": "lutaml-model-ts",
+  "name": "lutaml",
   "version": "0.1.0",
-  "description": "LML bundle validation for TypeScript",
+  "description": "LutaML runtime for TypeScript/Node/WASM",
   "type": "module",
   "exports": {
     ".": {
@@ -10,6 +10,9 @@
     }
   },
   "files": ["dist/src"],
+  "license": "BSD-2-Clause",
+  "repository": { "type": "git", "url": "git+https://github.com/lutaml/lutaml-ts.git" },
+  "publishConfig": { "access": "public" },
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
