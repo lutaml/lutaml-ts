@@ -1,0 +1,40 @@
+name: Publish to npm
+
+# Trusted publishing: configure the npm Trusted Publisher for package
+# `lutaml` → owner `lutaml`, repository `lutaml-ts`, workflow `publish.yml`,
+# environment `npm`. No npm token is stored in the repository.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact version to publish (must match package.json)"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Stamp the requested version
+        env:
+          RELEASE_VERSION: ${{ github.event.inputs.version }}
+        run: >-
+          node -e "const fs=require('fs');const
+          p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.RELEASE_VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
+      - name: Use a trusted-publishing-capable npm
+        run: npm install -g npm@11.5.1
+      - name: Install dependencies
+        run: npm install --package-lock=false
+      - name: Build and test
+        run: npm test
+      - name: Publish with provenance
+        run: npm publish --provenance --access public

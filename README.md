@@ -1,4 +1,4 @@
-# lutaml-model-ts
+# lutaml
 
 Standalone TypeScript/Node.js validation of LML version-1 bundles containing
 version-2 model documents, following the
