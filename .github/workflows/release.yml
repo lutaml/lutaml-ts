@@ -1,7 +1,7 @@
 name: Publish to npm
 
 # Trusted publishing: configure the npm Trusted Publisher for package
-# `lutaml` → owner `lutaml`, repository `lutaml-ts`, workflow `publish.yml`,
+# `lutaml` → owner `lutaml`, repository `lutaml-ts`, workflow `release.yml`,
 # environment `npm`. No npm token is stored in the repository.
 on:
   workflow_dispatch:
