@@ -20,7 +20,7 @@ versions are pinned in `package.json`; installation does not require a lockfile.
 The package exports ESM JavaScript and TypeScript declarations from `dist/src`.
 
 ```ts
-import { validateBundle, ValidationError } from "lutaml-model-ts";
+import { validateBundle, ValidationError } from "lutaml";
 
 try {
   const validated = validateBundle(bundleData, {
