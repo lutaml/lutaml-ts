@@ -2,7 +2,7 @@
 
 Standalone TypeScript/Node.js validation of LML version-1 bundles containing
 version-2 model documents, following the
-[LML contract](https://github.com/lutaml/lutaml-model/blob/cc9cc62c983af2458cf47ed38295d94945a84387/docs/_references/lml-contract.adoc).
+[LML contract](https://github.com/lutaml/lutaml/blob/main/docs/_references/lml-contract.adoc).
 
 Requires Node.js 22 or newer. No runtime dependencies or Ruby installation are
 needed to build, test, or consume the package.
@@ -78,3 +78,13 @@ installed, at the revision in `test/fixtures/valid.json`:
 ruby -I /path/to/lutaml-model/lib test/fixtures/generate.rb
 npm test
 ```
+
+## Scope and ecosystem
+
+This package provides LML bundle validation for Node and browser builds.
+The full LutaML modelling and serialization runtime lives in the Ruby gem
+[`lutaml`](https://github.com/lutaml/lutaml); the Rust engine and its Python
+bindings live in [`lutaml-rs`](https://github.com/lutaml/lutaml-rs) and
+[`lutaml-py`](https://github.com/lutaml/lutaml-py). A cross-runtime
+compatibility matrix is maintained in the `lutaml` repository at
+`docs/runtime-matrix.adoc`.
