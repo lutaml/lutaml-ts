@@ -71,11 +71,11 @@ declarations in `test/fixtures/generate.rb`. Their provenance records the produc
 revision; checksums and canonical bytes come directly from Ruby. They include a
 valid graph with a named value type, Unicode/default data, a tampered graph, and a
 graph missing its XML capability. To regenerate all fixture JSON (never edit the
-generated files by hand), use a checkout of `lutaml-model` with its dependencies
+generated files by hand), use a checkout of `lutaml` with its dependencies
 installed, at the revision in `test/fixtures/valid.json`:
 
 ```sh
-ruby -I /path/to/lutaml-model/lib test/fixtures/generate.rb
+ruby -I /path/to/lutaml/lib test/fixtures/generate.rb
 npm test
 ```
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# ruby -I /path/to/lutaml-model/lib test/fixtures/generate.rb
+# ruby -I /path/to/lutaml/lib test/fixtures/generate.rb
 require 'lutaml/model'
 require 'lutaml/model/lml'
 require 'json'
@@ -40,7 +40,7 @@ end
 lml = Lutaml::Model::Lml
 source = $LOADED_FEATURES.find { |path| path.end_with?('/lutaml/model/lml.rb') }
 revision, status = Open3.capture2('git', '-C', File.dirname(source), 'rev-parse', 'HEAD')
-raise 'Cannot pin lutaml-model source revision' unless status.success?
+raise 'Cannot pin lutaml source revision' unless status.success?
 
 registry = lml::ValueDeclarations.new(
   { BundleFixture::Code => { 'base' => 'string', 'facets' => {} } }
