@@ -26,3 +26,5 @@ export { listArtifactFiles, manifestChecksum, verifyArtifacts, verifyBundleCheck
 export type { VerifyArtifactsOptions } from "./lml/verify.js";
 export { applyEvolution, EvolutionError, wireDrop, wireMerge, wireMove, wireRename } from "./evolution/index.js";
 export type { EvolutionErrorCode, EvolutionStep } from "./evolution/index.js";
+export { PathError, parsePath, pathStepLabel, resolvePath } from "./path/index.js";
+export type { GraphPath, PathErrorCode, PathStep } from "./path/index.js";

@@ -82,6 +82,10 @@
     "wireDrop": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
     "wireMerge": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
     "wireMove": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
-    "wireRename": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] }
+    "wireRename": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "PathError": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
+    "parsePath": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
+    "pathStepLabel": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
+    "resolvePath": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] }
   }
 }
