@@ -166,9 +166,11 @@ class SchemaBuilder {
     const doc = own(this.bundle.models, id);
     let result: KeyValueMapping | undefined;
     if (doc !== undefined) {
-      const mappings = mappingsOf(doc) as { readonly json?: KeyValueMapping };
-      if (mappings.json !== undefined) result = mappings.json;
-      else if (Object.keys(mappingsOf(doc)).length === 0 && this.referencedIds.has(id)) {
+      const mappings = mappingsOf(doc) as { readonly json?: unknown };
+      const declared = mappings.json;
+      if (declared !== undefined && declared !== null && typeof declared === "object" && !Array.isArray(declared)) {
+        result = declared as KeyValueMapping;
+      } else if (declared === undefined && Object.keys(mappingsOf(doc)).length === 0 && this.referencedIds.has(id)) {
         // Same rule as the key-value emitter: an empty mappings object on a
         // referenced model maps every attribute under its own name.
         result = { rules: doc.attributes.map((a): KeyValueRule => ({ key: [a.name], to: a.name })) };

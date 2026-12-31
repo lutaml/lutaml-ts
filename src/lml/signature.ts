@@ -137,6 +137,9 @@ function payloadDigest(payload: Uint8Array): Checksum {
 
 /** Signs exact bytes. The envelope records the digest of those bytes. */
 export function signPayload(payload: Uint8Array, privateKey: SignatureKey, options: SignOptions = {}): SignatureEnvelope {
+  if (options.keyId !== undefined && (typeof options.keyId !== "string" || options.keyId === "")) {
+    fail({ reason: "invalid_document", detail: "keyId must be a non-empty string when present" });
+  }
   const { key, algorithm } = privateKeyOf(privateKey, options.algorithm);
   let signature: Buffer;
   try {
@@ -145,9 +148,6 @@ export function signPayload(payload: Uint8Array, privateKey: SignatureKey, optio
     else signature = cryptoSign("sha256", payload, { key, padding: constants.RSA_PKCS1_PADDING });
   } catch (error) {
     return fail({ reason: "invalid_document", detail: `signing failed: ${error instanceof Error ? error.message : String(error)}` });
-  }
-  if (options.keyId !== undefined && (typeof options.keyId !== "string" || options.keyId === "")) {
-    fail({ reason: "invalid_document", detail: "keyId must be a non-empty string when present" });
   }
   return Object.freeze({
     format: SIGNATURE_FORMAT,

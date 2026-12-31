@@ -44,8 +44,9 @@ function sha256(bytes: Uint8Array): string {
 }
 
 function cases(path: string): readonly Record<string, unknown>[] {
-  const data = readJson(path) as { readonly cases: readonly Record<string, unknown>[] } | readonly Record<string, unknown>[];
-  return Array.isArray(data) ? data : data.cases;
+  const data = readJson(path);
+  if (Array.isArray(data)) return data as readonly Record<string, unknown>[];
+  return (data as { readonly cases: readonly Record<string, unknown>[] }).cases;
 }
 
 describe("TypeScript parity report data", () => {

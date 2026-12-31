@@ -121,8 +121,10 @@ class OdcsBuilder {
     let result: KeyValueMapping | undefined;
     if (doc !== undefined) {
       const mappings = (doc.mappings as { readonly [format: string]: unknown } | undefined) ?? {};
-      if (mappings["json"] !== undefined) result = mappings["json"] as KeyValueMapping;
-      else if (Object.keys(mappings).length === 0 && this.referencedIds.has(id)) {
+      const declared = mappings["json"];
+      if (declared !== undefined && declared !== null && typeof declared === "object" && !Array.isArray(declared)) {
+        result = declared as KeyValueMapping;
+      } else if (declared === undefined && Object.keys(mappings).length === 0 && this.referencedIds.has(id)) {
         result = { rules: doc.attributes.map((a): KeyValueRule => ({ key: [a.name], to: a.name })) };
       }
     }
