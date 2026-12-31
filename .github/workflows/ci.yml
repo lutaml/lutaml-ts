@@ -1,12 +1,21 @@
-name: CI
+name: ci
+
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+
 permissions:
   contents: read
+
+# The moxml-ts git dependency runs `gh api` in its prepare script (npm ci), which needs a token in Actions.
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         node: [22, 24]
@@ -15,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install --package-lock=false
+          cache: npm
+      - run: npm ci
       - run: npm test
+      - run: npm run build
       - run: npm pack --dry-run
