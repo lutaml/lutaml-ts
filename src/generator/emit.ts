@@ -1,5 +1,5 @@
 import type { AttributeSpec, ModelDocument, ModelId, ModelChoiceGroup } from "../contracts.js";
-import { access, declName, fail } from "./names.js";
+import { access, codeName, declName, fail, quote } from "./names.js";
 import { planAttribute } from "./plan.js";
 import type { ElementPlan, PlanContext } from "./plan.js";
 
@@ -91,7 +91,7 @@ function buildMember(ctx: PlanContext, source: AttributeSpec, modelId: string, l
     ? "null"
     : `{ min: ${attr.collection.min}, max: ${attr.collection.max === null ? "null" : attr.collection.max} }`;
   const specLine =
-    `rt.attr(out, o, { name: ${JSON.stringify(attr.name)}, required: ${attr.required}, ` +
+    `rt.attr(out, o, { name: ${quote(attr.name)}, required: ${attr.required}, ` +
     `filled: ${filler !== null}, collection: ${collection}, item: ${plan.check}${choice ? ", choice: true" : ""} });`;
   const snapshot = attr.collection !== false || plan.check === "rt.neutralObject";
   return { name: attr.name, prop: declName(attr.name), initType, fieldType, omittable, filler, defaulted: def !== null, specLine, snapshot };
@@ -103,7 +103,7 @@ function buildMember(ctx: PlanContext, source: AttributeSpec, modelId: string, l
  * Collections and hashes are snapshotted: copied and frozen.
  */
 function constructorAssign(m: Member, className: string): string {
-  const key = JSON.stringify(m.name);
+  const key = quote(m.name);
   const read = `const v = Object.hasOwn(init, ${key}) ? init${access(m.name)} : undefined;`;
   const dst = `this${access(m.name)}`;
   const wrap = (expr: string): string => (m.snapshot ? `rt.snapshot(${expr})` : expr);
@@ -145,7 +145,8 @@ export function compileChoices(doc: ModelDocument, modelId: string): { groups: C
   return {groups: doc.choices?.groups.map(compile) ?? [], names};
 }
 
-export function emitClass(ctx: PlanContext, className: string, modelId: ModelId, doc: ModelDocument, withChoices = false): string {
+export function emitClass(ctx: PlanContext, rawClassName: string, modelId: ModelId, doc: ModelDocument, withChoices = false): string {
+  const className = codeName(rawClassName);
   const members: Member[] = [];
   const choicePlan = compileChoices(doc, modelId);
   const seen = new Set<string>();
@@ -178,19 +179,19 @@ export function emitClass(ctx: PlanContext, className: string, modelId: ModelId,
   if (custom === true) {
     lines.push(
       `/** Handwritten initializer for ${className} (custom_initialize): consumer code maps application arguments to declared data. */`,
-      `export type ${className}Initializer<A = never> = (args: A) => ${className}Init;`, // codeql[js/bad-code-sanitization]
+      `export type ${className}Initializer<A = never> = (args: A) => ${className}Init;`,
       "",
     );
   }
   lines.push(`export class ${className} {`);
-  lines.push(`  static readonly modelId = ${JSON.stringify(modelId)};`);
-  lines.push(`  static readonly memberNames: readonly string[] = ${JSON.stringify(names)};`);
+  lines.push(`  static readonly modelId = ${quote(modelId)};`);
+  lines.push(`  static readonly memberNames: readonly string[] = ${quote(names)};`);
   if (custom === true) {
     lines.push(
       "  /** The source model has a handwritten initializer; this class's constructor takes declared data only. */",
       "  static readonly customInitialize = true;",
       "  /** Default stub: fails with the custom_initialize error until a handwritten initializer is supplied. */",
-      "  static readonly initializeStub = (_args: unknown): never => rt.unimplementedInitializer(" + JSON.stringify(modelId) + ");",
+      "  static readonly initializeStub = (_args: unknown): never => rt.unimplementedInitializer(" + quote(modelId) + ");",
       "  /**",
       "   * Application construction: runs the consumer-provided initializer, then the validating data",
       "   * constructor. Without an initializer the stub throws; nothing is evaluated from the document.",
@@ -212,7 +213,7 @@ export function emitClass(ctx: PlanContext, className: string, modelId: ModelId,
   for (const m of members) lines.push(`    ${constructorAssign(m, className)}`);
   if (ordered) {
     lines.push(
-      `    { const v = Object.hasOwn(init, ${JSON.stringify(ORDERED_MEMBER)}) ? init.${ORDERED_MEMBER} : undefined; ` +
+      `    { const v = Object.hasOwn(init, ${quote(ORDERED_MEMBER)}) ? init.${ORDERED_MEMBER} : undefined; ` +
         `this.${ORDERED_MEMBER} = rt.snapshot(v === undefined ? rt.ABSENT : v); }`,
     );
   }
@@ -230,7 +231,7 @@ export function emitClass(ctx: PlanContext, className: string, modelId: ModelId,
   lines.push(`    rt.knownMembers(o, ${className}.memberNames, out);`);
   for (const m of members) lines.push(`    ${m.specLine ?? ""}`);
   if (ordered) {
-    lines.push(`    rt.orderedContent(out, o, ${JSON.stringify(ORDERED_MEMBER)}, ${JSON.stringify(doc.attributes.map((a) => a.name))});`);
+    lines.push(`    rt.orderedContent(out, o, ${quote(ORDERED_MEMBER)}, ${quote(doc.attributes.map((a) => a.name))});`);
   }
   lines.push("    return out;", "  }");
   if (withChoices) {
@@ -246,7 +247,7 @@ export function emitClass(ctx: PlanContext, className: string, modelId: ModelId,
     } else lines.push("    const value = input;");
     lines.push("    visiting.add(input);", "    try {");
     lines.push(`      rt.nestedChoices(out, value, ${className}.memberNames, MODELS, visiting);`);
-    lines.push(`      rt.choices(out, value, ${JSON.stringify(choicePlan.groups)});`);
+    lines.push(`      rt.choices(out, value, ${quote(choicePlan.groups)});`);
     lines.push("      return out;", "    } finally { visiting.delete(input); }", "  }");
   }
   lines.push("}", "");

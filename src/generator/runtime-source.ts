@@ -4,9 +4,11 @@
  * model-definition interpreter: models never pass schema data to it, only
  * generated literals. Written with String.raw and no template placeholders.
  */
+import { quote } from "./names.js";
+
 export function runtimeSource(contractsModule: string, customInitialize = false): string {
-  const head = RUNTIME_HEAD.replaceAll("@@CONTRACTS@@", JSON.stringify(contractsModule));
-  const custom = customInitialize ? CUSTOM_INITIALIZE.replaceAll("@@CONTRACTS@@", JSON.stringify(contractsModule)) : "";
+  const head = RUNTIME_HEAD.replaceAll("@@CONTRACTS@@", quote(contractsModule));
+  const custom = customInitialize ? CUSTOM_INITIALIZE.replaceAll("@@CONTRACTS@@", quote(contractsModule)) : "";
   return head + RUNTIME_BODY + custom;
 }
 

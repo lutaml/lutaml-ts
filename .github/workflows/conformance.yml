@@ -60,13 +60,13 @@ jobs:
           set -euo pipefail
           a="$RUNNER_TEMP/conformance-a"
           digest="$(cat "$RUNNER_TEMP/digest-a.txt")"
-          ruby scripts/lml/verify_artifacts.rb --manifest "$a/manifest.json" --expected-sha256 "$digest"
+          ruby -Ilib scripts/lml/verify_artifacts.rb --manifest "$a/manifest.json" --expected-sha256 "$digest"
           # Negative control: a one-byte change to a generated file must be refused.
           tampered="$RUNNER_TEMP/conformance-tampered"
           rm -rf "$tampered"
           cp -R "$a" "$tampered"
           printf '\n// tamper\n' >> "$tampered/models.ts"
-          if ruby scripts/lml/verify_artifacts.rb --manifest "$tampered/manifest.json" --expected-sha256 "$digest"; then
+          if ruby -Ilib scripts/lml/verify_artifacts.rb --manifest "$tampered/manifest.json" --expected-sha256 "$digest"; then
             echo "verifier accepted a tampered artifact" >&2
             exit 1
           fi

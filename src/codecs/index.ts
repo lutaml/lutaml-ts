@@ -15,7 +15,7 @@ import type {
   SourceMap,
   TypeBinding,
 } from "../contracts.js";
-import { access, targetClassName } from "../generator/names.js";
+import { access, codeName, targetClassName, quote } from "../generator/names.js";
 import { compareBytes } from "../lml/validator.js";
 import { effectiveDiscriminator } from "../generator/plan.js";
 import { codecRuntimeSource } from "./runtime-source.js";
@@ -36,6 +36,7 @@ const STRING_FAMILY = new Set(["string", "token", "uri", "email", "hostname", "i
   "email_address", "ip_v4_address", "ip_v6_address", "uuid", "reference", "uri_reference", "date_with_timezone", "date_time_with_timezone", "day_time_duration", "year_month_duration"]);
 const EXACT_BUILTINS = new Set(["decimal", "rational"]);
 const KNOWN_RULE_KEYS = new Set(["key", "to", "render", "discriminator", "custom"]);
+const HOOK_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Wire shape an empty value is recognised by. */
 type Shape = "scalar" | "text" | "hash" | "model" | "list";
@@ -135,7 +136,7 @@ class Context {
   importLines(): string[] {
     return [...this.bound.values()].map(({ alias, binding }) => {
       const e = binding.export;
-      return `import { format${e} as ${alias}_format, parse${e} as ${alias}_parse } from ${JSON.stringify(fromSubdirectory(binding.module))};`;
+      return `import { format${e} as ${alias}_format, parse${e} as ${alias}_parse } from ${quote(fromSubdirectory(binding.module))};`;
     });
   }
 }
@@ -194,13 +195,13 @@ function polymorphicWire(ctx: Context, attr: AttributeSpec, disc: Discriminator 
   const ladderTargets = targets.includes(attr.type.id) ? targets : [...targets, attr.type.id];
   const union = ladderTargets.map((t) => `m.${classOf(t)}`).join(" | ");
   const table = `POLY${ctx.tables.length}`;
-  const entries = wireCases.map((c) => `[${JSON.stringify(c)}, decode${classOf(disc.cases[c] as ModelId)}]`);
+  const entries = wireCases.map((c) => `[${quote(c)}, decode${classOf(disc.cases[c] as ModelId)}]`);
   ctx.tables.push(
-    `const ${table}: ReadonlyMap<string, (v: unknown) => ${union}> = new Map<string, (v: unknown) => ${union}>([${entries.join(", ")}]);`, // codeql[js/bad-code-sanitization]
+    `const ${table}: ReadonlyMap<string, (v: unknown) => ${union}> = new Map<string, (v: unknown) => ${union}>([${entries.join(", ")}]);`,
   );
   const tests = ladderTargets.map((t) => `x instanceof m.${classOf(t)} ? encode${classOf(t)}(x) : `).join("");
   return {
-    dec: `(v) => w.poly(v, ${JSON.stringify(baseRule.key)}, ${table}, decode${baseClass})`, // codeql[js/bad-code-sanitization]
+    dec: `(v) => w.poly(v, ${quote(baseRule.key)}, ${table}, decode${baseClass})`,
     enc: `(x: ${union}) => ${tests}w.unknownCase()`,
     shape: "scalar",
   };
@@ -298,6 +299,23 @@ function validateMapping(mapping: KeyValueMapping, doc: ModelDocument, refuse: R
       if (seenKey.has(key)) refuse.unsupported(`duplicate wire key ${JSON.stringify(key)}`, label);
       seenKey.add(key);
     }
+    if (rule.custom !== undefined) {
+      const node = rule.custom as unknown;
+      if (typeof node !== "object" || node === null || Array.isArray(node) || Object.keys(node).length === 0) {
+        refuse.raise("invalid_document", "custom must be a non-empty object of hook names", label);
+      }
+      const names = node as { readonly [key: string]: unknown };
+      for (const key of Object.keys(names)) {
+        if (key !== "to" && key !== "from") refuse.raise("invalid_document", `unknown custom key ${key}`, label);
+        const name = names[key];
+        if (typeof name !== "string" || !HOOK_NAME.test(name)) {
+          refuse.raise("invalid_document", `custom ${key} must match ${HOOK_NAME.source}`, label);
+        }
+      }
+      if (names["to"] !== undefined && names["to"] === names["from"]) {
+        refuse.raise("invalid_document", "custom to and from must differ", label);
+      }
+    }
   }
 }
 
@@ -326,7 +344,7 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
   let hooked = false;
   mapping.rules.forEach((rule, index) => {
     const first = rule.key[0] as string;
-    const keys = JSON.stringify(rule.key);
+    const keys = quote(rule.key);
     const custom = rule.custom;
     let attr: AttributeSpec | undefined;
     let wire: Wire | undefined;
@@ -345,15 +363,15 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
       // then validates, required checks included); it has no model to receive because none exists yet.
       decode.push(
         `  const hit${index} = w.pick(o, ${keys});`,
-        `  if (hit${index} !== null) w.supply(init, ${JSON.stringify(rule.to)}, w.readHook(${modelId}, ${JSON.stringify(custom.from)}, hit${index}.key)(hit${index}.value, w.hookState()));`,
+        `  if (hit${index} !== null) w.supply(init, ${quote(rule.to)}, w.readHook(${modelId}, ${quote(custom.from)}, hit${index}.key)(hit${index}.value, w.hookState()));`,
       );
     } else if (custom?.from !== undefined) {
       hookReads.push(
         `  const hit${index} = w.pick(o, ${keys});`,
-        `  if (hit${index} !== null) w.readHook(${modelId}, ${JSON.stringify(custom.from)}, hit${index}.key)(model, hit${index}.value, w.hookState());`,
+        `  if (hit${index} !== null) w.readHook(${modelId}, ${quote(custom.from)}, hit${index}.key)(model, hit${index}.value, w.hookState());`,
       );
     } else if (rule.to !== undefined && wire !== undefined) {
-      decode.push(`  w.field(o, ${keys}, init, ${JSON.stringify(rule.to)}, ${wire.dec});`);
+      decode.push(`  w.field(o, ${keys}, init, ${quote(rule.to)}, ${wire.dec});`);
     } else {
       hookReads.push(
         `  const hit${index} = w.pick(o, ${keys});`,
@@ -363,18 +381,18 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
     // WRITE: every write reaches the rule; a named hook fills the document object, a hook-only rule with
     // no write hook fails by name.
     if (custom?.to !== undefined) {
-      encode.push(`  w.writeHook(${modelId}, ${JSON.stringify(custom.to)}, ${JSON.stringify(first)})(x, out, w.hookState());`);
+      encode.push(`  w.writeHook(${modelId}, ${quote(custom.to)}, ${quote(first)})(x, out, w.hookState());`);
     } else if (rule.to !== undefined && wire !== undefined && policy !== undefined) {
       // an applied default is skipped unless render.default is true (provenance, never value equality)
-      const guard = attr?.default?.present === true && !rendersDefault(rule) ? `if (!w.wasApplied(x, ${JSON.stringify(rule.to)})) ` : "";
+      const guard = attr?.default?.present === true && !rendersDefault(rule) ? `if (!w.wasApplied(x, ${quote(rule.to)})) ` : "";
       encode.push(
-        `  ${guard}w.render(out, ${JSON.stringify(first)}, x${access(rule.to)}, ${wire.enc}, ${JSON.stringify(policy.nil)}, ${JSON.stringify(policy.empty)}, ${JSON.stringify(wire.shape)});`,
+        `  ${guard}w.render(out, ${quote(first)}, x${access(rule.to)}, ${wire.enc}, ${quote(policy.nil)}, ${quote(policy.empty)}, ${quote(wire.shape)});`,
       );
     } else {
-      encode.push(`  w.writeHook(${modelId}, null, ${JSON.stringify(first)});`);
+      encode.push(`  w.writeHook(${modelId}, null, ${quote(first)});`);
     }
   });
-  const build = `w.build(m.${cls}, init, ${JSON.stringify(wireKeys)}, m.${cls}.modelId)`;
+  const build = `w.build(m.${cls}, init, ${quote(wireKeys)}, m.${cls}.modelId)`;
   // Ruby key-value ingestion checks empty/missing required collections even
   // inside a choice. Nonempty choice collections use the source fast path;
   // their batch counts remain deferred to explicit group validation.
@@ -385,7 +403,7 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
       const key = wireKeys[attribute.name];
       if (key === undefined) return [];
       const value = `model${access(attribute.name)}`;
-      return [`  if (!Array.isArray(${value}) || ${value}.length === 0) throw new w.WireError("invalid_document", "required choice collection is empty", ${JSON.stringify("/" + key.replaceAll("~", "~0").replaceAll("/", "~1"))}, m.${cls}.modelId);`];
+      return [`  if (!Array.isArray(${value}) || ${value}.length === 0) throw new w.WireError("invalid_document", "required choice collection is empty", ${quote("/" + key.replaceAll("~", "~0").replaceAll("/", "~1"))}, m.${cls}.modelId);`];
     });
   return {
     hooked,
@@ -410,14 +428,16 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
 }
 
 /** Typed hook interface for one hooked model: the static consumer API for handwritten implementations. */
-function hookInterface(ctx: Context, cls: string, mapping: KeyValueMapping): string {
+function hookInterface(ctx: Context, rawCls: string, mapping: KeyValueMapping): string {
+  const cls = codeName(rawCls);
   const { reads, writes } = hookSurface(mapping);
   const lines = [`export interface ${cls}Hooks<S = unknown> {`];
-  for (const { name, to } of reads) {
+  for (const { name: rawName, to } of reads) {
+    const name = codeName(rawName);
     if (to !== null) {
       lines.push(
         `  /** READ hook (wire member value, state): returns the declared ${to} value before construction; the model constructor validates it (required included). undefined leaves it unset. */`,
-        `  readonly ${name}?: (value: unknown, state: S) => m.${cls}Init[${JSON.stringify(to)}] | undefined;`, // codeql[js/bad-code-sanitization]
+        `  readonly ${name}?: (value: unknown, state: S) => m.${cls}Init[${quote(to)}] | undefined;`,
       );
       continue;
     }
@@ -426,7 +446,8 @@ function hookInterface(ctx: Context, cls: string, mapping: KeyValueMapping): str
       `  readonly ${name}?: (model: m.${cls}, value: unknown, state: S) => void;`,
     );
   }
-  for (const name of writes) {
+  for (const rawName of writes) {
+    const name = codeName(rawName);
     lines.push(
       `  /** WRITE hook (model, document object, state): runs on every ${ctx.format} write of the model; fills the document object. */`,
       `  readonly ${name}?: (model: m.${cls}, document: Record<string, unknown>, state: S) => void;`,
@@ -467,9 +488,9 @@ export function createKeyValueEmitter(format: KeyValueFormat, options: CodecOpti
         bodies.push(emitted.text);
         if (emitted.hooked) {
           hookTypes.push(hookInterface(ctx, cls, mapping));
-          hookTable.push(`  readonly ${JSON.stringify(id)}?: ${cls}Hooks<S>;`);
+          hookTable.push(`  readonly ${quote(id)}?: ${cls}Hooks<S>;`);
         }
-        registry.push(`  ${JSON.stringify(id)}: codec${cls},`);
+        registry.push(`  ${quote(id)}: codec${cls},`);
       }
       const codecs =
         bodies.length === 0

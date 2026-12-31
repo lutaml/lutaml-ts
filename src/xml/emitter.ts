@@ -15,7 +15,7 @@ import type {
   XmlRule,
 } from "../contracts.js";
 import { fromSubdirectory } from "../codecs/index.js";
-import { targetClassName } from "../generator/names.js";
+import { codeName, quote, targetClassName } from "../generator/names.js";
 import { effectiveDiscriminator } from "../generator/plan.js";
 import { xmlRuntimeSource } from "./runtime-source.js";
 
@@ -38,7 +38,7 @@ function byCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-const q = (value: unknown): string => JSON.stringify(value);
+const q = (value: unknown): string => quote(value);
 
 class Refusal {
   constructor(private readonly modelId: ModelId) {}
@@ -447,9 +447,9 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
         const table = `POLY${ctx.tables.length}`;
         const entries = Object.keys(disc.cases).sort(byCodePoint).map((c) => `[${q(c)}, read${classOf(disc.cases[c] as ModelId)}]`);
         ctx.tables.push(
-          `const ${table}: ReadonlyMap<string, (el: x.El) => ${union}> = new Map<string, (el: x.El) => ${union}>([${entries.join(", ")}]);`, // codeql[js/bad-code-sanitization]
+          `const ${table}: ReadonlyMap<string, (el: x.El) => ${union}> = new Map<string, (el: x.El) => ${union}>([${entries.join(", ")}]);`,
         );
-        dec = `(el: x.El) => x.poly(el, ${q(dnames)}, ${dAccept}, ${table}, read${classOf(modelId)})`; // codeql[js/bad-code-sanitization]
+        dec = `(el: x.El) => x.poly(el, ${q(dnames)}, ${dAccept}, ${table}, read${classOf(modelId)})`;
         const tests = ladder.map((t) => `v instanceof m.${classOf(t)} ? write${classOf(t)}(w, host, v, name, ns) : `).join("");
         child = `(w, host, v: ${union}, name, ns) => ${tests}x.xmlFail("value is not an instance of a declared discriminator case", "", "unknown_discriminator")`;
       }
@@ -530,32 +530,34 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
   const rootNs = nsOut(own.uri, own.prefix);
   const codec =
     `export const codec${cls} = x.xmlCodec<m.${cls}>(RSPEC_${cls}, read${cls}, ` +
-    (root === null ? "null" : `(w, v) => write${cls}(w, null, v, ${q(root)}, ${rootNs})`) + // codeql[js/bad-code-sanitization]
+    (root === null ? "null" : `(w, v) => write${cls}(w, null, v, ${q(root)}, ${rootNs})`) +
     ");\n";
   return { reader, writer, codec, hooks: hookDecls };
 }
 
 /** The typed handwritten-hook interface of one model: the static consumer API. */
-function hookInterface(cls: string, hooks: readonly HookDecl[]): string {
+function hookInterface(rawCls: string, hooks: readonly HookDecl[]): string {
+  const cls = codeName(rawCls);
   const lines = [`export interface ${cls}Hooks<S = unknown> {`];
   const done = new Set<string>();
   for (const hook of hooks) {
     if (done.has(hook.name)) continue;
     done.add(hook.name);
+    const name = codeName(hook.name);
     if (hook.direction === "write") {
       lines.push(
         `  /** WRITE hook (model, parent element, builder, state): writes the whole output of its ${hook.kind} rule through document operations. */`,
-        `  readonly ${hook.name}?: (model: m.${cls}, parent: Node, builder: x.XmlWriteBuilder, state: S) => void | Promise<void>;`,
+        `  readonly ${name}?: (model: m.${cls}, parent: Node, builder: x.XmlWriteBuilder, state: S) => void | Promise<void>;`,
       );
     } else if (hook.to !== null) {
       lines.push(
         `  /** READ hook (value text, state, context): returns the declared ${hook.to} value, validated by the model constructor; undefined leaves it unset. */`,
-        `  readonly ${hook.name}?: (value: string, state: S, context: x.XmlReadContext) => m.${cls}Init[${q(hook.to)}] | undefined;`, // codeql[js/bad-code-sanitization]
+        `  readonly ${name}?: (value: string, state: S, context: x.XmlReadContext) => m.${cls}Init[${q(hook.to)}] | undefined;`,
       );
     } else {
       lines.push(
         `  /** READ hook (model, value text, state, context): runs after construction; the application state is its only output. */`,
-        `  readonly ${hook.name}?: (model: m.${cls}, value: string, state: S, context: x.XmlReadContext) => void;`,
+        `  readonly ${name}?: (model: m.${cls}, value: string, state: S, context: x.XmlReadContext) => void;`,
       );
     }
   }

@@ -11,7 +11,7 @@ import type {
 } from "../contracts.js";
 import { canonicalFloat } from "../lml/float.js";
 import { compareBytes } from "../lml/validator.js";
-import { fail, isIdentifier } from "./names.js";
+import { fail, isIdentifier, quote } from "./names.js";
 import { vetPattern } from "./regex.js";
 
 /** Generation-time view of one element type (the scalar or collection item). */
@@ -105,11 +105,11 @@ export class PlanContext {
     const bound = this.bind(key, binding, modelId);
     return {
       ts: bound.alias,
-      check: `rt.guard(${bound.alias}_is, ${JSON.stringify(label)})`,
+      check: `rt.guard(${bound.alias}_is, ${quote(label)})`,
       literal: (value, reject) => {
         if (typeof value !== "string") return reject(`${label} defaults are lexical strings`);
         bound.parse = true;
-        return `${bound.alias}_parse(${JSON.stringify(value)})`;
+        return `${bound.alias}_parse(${quote(value)})`;
       },
     };
   }
@@ -249,7 +249,7 @@ export class PlanContext {
           // wrapper anchors every branch, which is the XSD pattern meaning.
           const verdict = vetPattern(value);
           if (!verdict.ok) return badFacet(name, `is refused: ${verdict.why ?? "unsafe regular expression"}`);
-          parts.push(`pattern: ${JSON.stringify(value)}`);
+          parts.push(`pattern: ${quote(value)}`);
         } else {
           if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
             return badFacet(name, "must be a non-negative integer");
@@ -302,7 +302,7 @@ export class PlanContext {
 }
 
 function stringLiteral(value: NeutralValue, reject: Reject): string {
-  return typeof value === "string" ? JSON.stringify(value) : reject("expected a string");
+  return typeof value === "string" ? quote(value) : reject("expected a string");
 }
 
 function integerLiteral(value: NeutralValue, reject: Reject): string {
@@ -319,7 +319,7 @@ function qnameLiteral(value: NeutralValue, reject: Reject): string {
   if (typeof local !== "string" || (namespace !== null && typeof namespace !== "string")) {
     return reject("QName needs string local and string-or-null namespace");
   }
-  return `{ namespace: ${JSON.stringify(namespace)}, local: ${JSON.stringify(local)} }`;
+  return `{ namespace: ${quote(namespace)}, local: ${quote(local)} }`;
 }
 
 function bytesLiteral(value: NeutralValue, form: "base64" | "hex", reject: Reject): string {
@@ -332,7 +332,7 @@ function bytesLiteral(value: NeutralValue, form: "base64" | "hex", reject: Rejec
 function hashLiteral(value: NeutralValue, reject: Reject): string {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return reject("expected an object");
   // JSON.parse keeps a "__proto__" key as an own key; an object literal would set the prototype.
-  return `JSON.parse(${JSON.stringify(JSON.stringify(value))}) as rt.NeutralObject`;
+  return `JSON.parse(${quote(JSON.stringify(value))}) as rt.NeutralObject`;
 }
 
 function canonical(disc: Discriminator): string {
@@ -402,7 +402,7 @@ function modelPlan(ctx: PlanContext, id: ModelId, discriminator: Discriminator |
     const name = classOf(id, "dangling_reference");
     return {
       ts: name,
-      check: `rt.instanceOf(${name}, ${JSON.stringify(name)})`,
+      check: `rt.instanceOf(${name}, ${quote(name)})`,
       literal: null,
     };
   }
@@ -416,8 +416,8 @@ function modelPlan(ctx: PlanContext, id: ModelId, discriminator: Discriminator |
     ts: names.join(" | "),
     check:
       names.length === 1
-        ? `rt.instanceOf(${names[0]}, ${JSON.stringify(names[0])})`
-        : `rt.anyOf([${names.map((n) => `rt.instanceOf(${n}, ${JSON.stringify(n)})`).join(", ")}], ${JSON.stringify(names.join(" | "))})`,
+        ? `rt.instanceOf(${names[0]}, ${quote(names[0])})`
+        : `rt.anyOf([${names.map((n) => `rt.instanceOf(${n}, ${quote(n)})`).join(", ")}], ${quote(names.join(" | "))})`,
     literal: null,
   };
 }

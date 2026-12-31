@@ -4,6 +4,33 @@ import type { ErrorDetail } from "../contracts.js";
 const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CONSTANT_SEGMENT = /^[A-Z][A-Za-z0-9_]*$/;
 
+const CODE_ESCAPES: Readonly<Record<string, string>> = {
+  "<": "\\u003c",
+  ">": "\\u003e",
+  "&": "\\u0026",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+/**
+ * JSON string literal for emitted source. Escapes characters that are unsafe
+ * when generated code is embedded in HTML/script contexts or JavaScript line
+ * separators; the value parsed back is identical to JSON.stringify's.
+ */
+export function quote(value: unknown): string {
+  const text = JSON.stringify(value);
+  if (text === undefined) throw new TypeError("value has no JSON representation");
+  return text.replace(/[<>&\u2028\u2029]/g, (ch) => CODE_ESCAPES[ch] as string);
+}
+
+/**
+ * Restricts a validated identifier to portable TypeScript identifier
+ * characters at the emission boundary. Valid names are unchanged.
+ */
+export function codeName(name: string): string {
+  return name.replace(/[^A-Za-z0-9_$]/g, "_");
+}
+
 /** Names the generated files already use, plus globals the output relies on. */
 const RESERVED_TYPE_NAMES: ReadonlySet<string> = new Set([
   "ABSENT", "Absent", "Maybe", "Violation", "ViolationCode", "ValidationError",
@@ -25,12 +52,12 @@ export function isIdentifier(text: string): boolean {
 
 /** Property access text: `.name` when legal, otherwise `["name"]`. */
 export function access(name: string): string {
-  return isIdentifier(name) ? "." + name : "[" + JSON.stringify(name) + "]";
+  return isIdentifier(name) ? "." + codeName(name) : "[" + quote(name) + "]";
 }
 
 /** Declaration text for a property name. */
 export function declName(name: string): string {
-  return isIdentifier(name) ? name : JSON.stringify(name);
+  return isIdentifier(name) ? codeName(name) : quote(name);
 }
 
 /** Registry of every top-level name the generated `models.ts` declares. */
@@ -72,5 +99,5 @@ export function targetClassName(model: string, register: string, modelId: string
     }
   }
   const suffix = register === "default" ? "" : "_" + register.replace(/[^A-Za-z0-9_]/g, "_");
-  return segments.join("") + suffix;
+  return codeName(segments.join("") + suffix);
 }

@@ -1,4 +1,5 @@
 import { floatRuntimeSource } from "./float-source.js";
+import { quote } from "../generator/names.js";
 
 /**
  * Source text of the generated `<format>/runtime.ts`: small fixed wire
@@ -8,8 +9,8 @@ import { floatRuntimeSource } from "./float-source.js";
  * other than the contracts module and format name.
  */
 export function codecRuntimeSource(contractsModule: string, format: "json" | "yaml", hooks = false): string {
-  return RUNTIME_HEAD.replaceAll("@@CONTRACTS@@", JSON.stringify(contractsModule)) +
-    RUNTIME_BODY.replaceAll("@@FORMAT@@", JSON.stringify(format)).replace("@@FLOAT@@", () => floatRuntimeSource()) +
+  return RUNTIME_HEAD.replaceAll("@@CONTRACTS@@", quote(contractsModule)) +
+    RUNTIME_BODY.replaceAll("@@FORMAT@@", quote(format)).replace("@@FLOAT@@", () => floatRuntimeSource()) +
     (format === "json" ? JSON_TAIL : YAML_TAIL) +
     (hooks ? HOOKS_TAIL : "");
 }

@@ -8,7 +8,7 @@ import type {
 } from "../contracts.js";
 import { compareBytes } from "../lml/validator.js";
 import { emitClass } from "./emit.js";
-import { NameTable, fail, isIdentifier, targetClassName } from "./names.js";
+import { NameTable, fail, isIdentifier, quote, targetClassName } from "./names.js";
 import { PlanContext } from "./plan.js";
 import { runtimeSource } from "./runtime-source.js";
 
@@ -82,9 +82,9 @@ export function generateModelsWith(
       `is${exported} as ${bound.alias}_is`,
       ...(bound.parse ? [`parse${exported} as ${bound.alias}_parse`] : []),
     ];
-    return `import { ${parts.join(", ")} } from ${JSON.stringify(bound.binding.module)};`;
+    return `import { ${parts.join(", ")} } from ${quote(bound.binding.module)};`;
   });
-  const registry = ids.map((id) => `  ${JSON.stringify(id)}: ${classNames.get(id) ?? ""},`);
+  const registry = ids.map((id) => `  ${quote(id)}: ${classNames.get(id) ?? ""},`);
   const models = [
     HEADER,
     'import * as rt from "./runtime.js";',
@@ -98,7 +98,7 @@ export function generateModelsWith(
     ...registry,
     "} as const;",
     "",
-    `export const ROOT_MODEL_IDS: readonly string[] = ${JSON.stringify([...bundle.roots].sort(compareBytes))};`,
+    `export const ROOT_MODEL_IDS: readonly string[] = ${quote([...bundle.roots].sort(compareBytes))};`,
     "",
   ].join("\n");
 
