@@ -33,6 +33,9 @@
     "test": "npm run typecheck && vitest run && npm run test:node",
     "test:vitest": "vitest run",
     "test:node": "npm run build:node-tests && node --test dist-node/test/validate.test.js dist-node/test/emit.test.js",
+    "check-lockfile": "node scripts/check-lockfile.mjs",
+    "smoke:browser": "node scripts/browser-smoke.mjs",
+    "smoke:clean-install": "node scripts/clean-install-smoke.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {
@@ -42,6 +45,7 @@
   "devDependencies": {
     "@types/node": "22.20.5",
     "ajv": "8.17.1",
+    "rolldown": "1.2.16",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   }
