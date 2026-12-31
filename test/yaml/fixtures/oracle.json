@@ -1,0 +1,447 @@
+{
+  "provenance": {
+    "source_revision": "e8da9859c01dfe0634dd925493380293795aa9e3",
+    "lutaml_version": "0.12.73",
+    "ruby_version": "4.0.7",
+    "command": "ruby -I<lutaml>/lib test/yaml/oracle/generate.rb test/yaml/fixtures/oracle.json"
+  },
+  "bundle": {
+    "lml_bundle": 1,
+    "roots": [
+      "YamlOracle::Rec@default"
+    ],
+    "models": {
+      "YamlOracle::Rec@default": {
+        "lml": 2,
+        "model": "YamlOracle::Rec",
+        "register": "default",
+        "attributes": [
+          {
+            "name": "label",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "flag",
+            "type": {
+              "kind": "builtin",
+              "name": "boolean"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "tags",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": {
+              "min": 0,
+              "max": null
+            },
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "child",
+            "type": {
+              "kind": "model",
+              "id": "YamlOracle::Tag@default"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "meta",
+            "type": {
+              "kind": "builtin",
+              "name": "hash"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "nn",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "ne",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          },
+          {
+            "name": "plain",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          }
+        ],
+        "mappings": {
+          "yaml": {
+            "rules": [
+              {
+                "key": [
+                  "label",
+                  "lbl",
+                  "lab"
+                ],
+                "to": "label",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "flag"
+                ],
+                "to": "flag",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "tags"
+                ],
+                "to": "tags",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "child"
+                ],
+                "to": "child",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "meta"
+                ],
+                "to": "meta",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "nn"
+                ],
+                "to": "nn",
+                "render": {
+                  "nil": "as_nil",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "ne"
+                ],
+                "to": "ne",
+                "render": {
+                  "nil": "as_empty",
+                  "empty": "omit",
+                  "default": false
+                }
+              },
+              {
+                "key": [
+                  "plain"
+                ],
+                "to": "plain",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              }
+            ]
+          }
+        }
+      },
+      "YamlOracle::Tag@default": {
+        "lml": 2,
+        "model": "YamlOracle::Tag",
+        "register": "default",
+        "attributes": [
+          {
+            "name": "name",
+            "type": {
+              "kind": "builtin",
+              "name": "string"
+            },
+            "required": false,
+            "collection": false,
+            "default": {
+              "present": false
+            },
+            "initialize_empty": false
+          }
+        ],
+        "mappings": {
+          "yaml": {
+            "rules": [
+              {
+                "key": [
+                  "name"
+                ],
+                "to": "name",
+                "render": {
+                  "nil": "omit",
+                  "empty": "omit",
+                  "default": false
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "value_types": {},
+    "capabilities": [
+      "yaml"
+    ]
+  },
+  "cases": [
+    {
+      "id": "rec-empty-object",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "{}\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-scalars",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "label: L\nflag: true\nplain: p\n",
+      "expected_output": "---\nlabel: L\nflag: true\nnn:\nne: ''\nplain: p\n",
+      "expected_roundtrip": "---\nlabel: L\nflag: true\nnn:\nplain: p\n",
+      "expected_data": {
+        "label": "L",
+        "flag": true,
+        "plain": "p"
+      }
+    },
+    {
+      "id": "rec-flag-false",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "flag: false\n",
+      "expected_output": "---\nflag: false\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nflag: false\nnn:\n",
+      "expected_data": {
+        "flag": false
+      }
+    },
+    {
+      "id": "rec-alias-first",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "lbl: via lbl\n",
+      "expected_output": "---\nlabel: via lbl\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nlabel: via lbl\nnn:\n",
+      "expected_data": {
+        "label": "via lbl"
+      }
+    },
+    {
+      "id": "rec-alias-third",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "lab: via lab\n",
+      "expected_output": "---\nlabel: via lab\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nlabel: via lab\nnn:\n",
+      "expected_data": {
+        "label": "via lab"
+      }
+    },
+    {
+      "id": "rec-alias-both-order-a",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "label: A\nlbl: B\n",
+      "expected_output": "---\nlabel: A\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nlabel: A\nnn:\n",
+      "expected_data": {
+        "label": "A"
+      }
+    },
+    {
+      "id": "rec-tags",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "tags:\n- a\n- b\n",
+      "expected_output": "---\ntags:\n- a\n- b\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\ntags:\n- a\n- b\nnn:\n",
+      "expected_data": {
+        "tags": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "rec-tags-empty-omitted",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "tags: []\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-key-order-is-declaration-order",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "plain: z\nflag: true\nlabel: a\n",
+      "expected_output": "---\nlabel: a\nflag: true\nnn:\nne: ''\nplain: z\n",
+      "expected_roundtrip": "---\nlabel: a\nflag: true\nnn:\nplain: z\n",
+      "expected_data": {
+        "label": "a",
+        "flag": true,
+        "plain": "z"
+      }
+    },
+    {
+      "id": "rec-nested",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "child:\n  name: c\n",
+      "expected_output": "---\nchild:\n  name: c\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nchild:\n  name: c\nnn:\n",
+      "expected_data": {
+        "child": {
+          "name": "c"
+        }
+      }
+    },
+    {
+      "id": "rec-meta-hash",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "meta:\n  a: 1\n  c: d\n",
+      "expected_output": "---\nmeta:\n  a: 1\n  c: d\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nmeta:\n  a: 1\n  c: d\nnn:\n",
+      "expected_data": {
+        "meta": {
+          "a": 1,
+          "c": "d"
+        }
+      }
+    },
+    {
+      "id": "rec-meta-empty-hash-omitted",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "meta: {}\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-null-renders-as-nil",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "nn: null\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-absent-renders-as-nil",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "{}\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-null-as-empty-scalar",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "ne: null\n",
+      "expected_output": "---\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nnn:\n",
+      "expected_data": {}
+    },
+    {
+      "id": "rec-invalid-yaml",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "{",
+      "expected_error": "Lutaml::Model::InvalidFormatError"
+    },
+    {
+      "id": "rec-number-for-string",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "plain: 5\n",
+      "divergence": "ruby-lenient-ts-strict",
+      "expected_output": "---\nnn:\nne: ''\nplain: '5'\n",
+      "expected_roundtrip": "---\nnn:\nplain: '5'\n",
+      "expected_data": {
+        "plain": "5"
+      }
+    },
+    {
+      "id": "rec-string-for-boolean",
+      "model_id": "YamlOracle::Rec@default",
+      "input": "flag: \"true\"\n",
+      "divergence": "ruby-lenient-ts-strict",
+      "expected_output": "---\nflag: true\nnn:\nne: ''\n",
+      "expected_roundtrip": "---\nflag: true\nnn:\n",
+      "expected_data": {
+        "flag": true
+      }
+    }
+  ]
+}

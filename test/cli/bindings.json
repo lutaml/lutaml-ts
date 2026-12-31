@@ -1,0 +1,6 @@
+{
+  "types": {
+    "builtin:decimal": { "module": "lutaml/exact", "export": "Decimal" },
+    "builtin:rational": { "module": "lutaml/exact", "export": "Rational" }
+  }
+}
