@@ -9,7 +9,10 @@
     "engines": "node >= 22",
     "repository": "https://github.com/lutaml/lutaml-ts",
     "required_wire_profile": "portable-exact-json-v1",
-    "contract_schema_profiles": ["strict", "permissive"]
+    "contract_schema_profiles": [
+      "strict",
+      "permissive"
+    ]
   },
   "surfaces": {
     "runtime_exports": 89,
@@ -17,18 +20,46 @@
     "json_codecs": "portable-exact-json-v1 only; exact values as strings; Ruby-native JSON refused",
     "yaml_codecs": "caller-supplied YAML library; parsed tree, key order and model data parity",
     "xml_codecs": "moxml-ts facade; tree and model-data parity, no byte parity",
-    "hooks": ["key-value hooks", "XML hooks", "withHooks", "custom_initialize stubs"],
-    "evolution": ["applyEvolution", "wireRename", "wireMove", "wireMerge", "wireDrop"],
-    "paths": ["parsePath", "pathStepLabel", "resolvePath"],
-    "contract_exports": ["contractIdentity", "exportJsonSchema", "exportMcpTools", "exportOdcsContract"],
+    "hooks": [
+      "key-value hooks",
+      "XML hooks",
+      "withHooks",
+      "custom_initialize stubs"
+    ],
+    "evolution": [
+      "applyEvolution",
+      "wireRename",
+      "wireMove",
+      "wireMerge",
+      "wireDrop"
+    ],
+    "paths": [
+      "parsePath",
+      "pathStepLabel",
+      "resolvePath"
+    ],
+    "contract_exports": [
+      "contractIdentity",
+      "exportJsonSchema",
+      "exportMcpTools",
+      "exportOdcsContract"
+    ],
     "signatures": {
       "format": "lutaml-detached-signature-v1",
-      "algorithms": ["ed25519", "ES256", "RS256"],
+      "algorithms": [
+        "ed25519",
+        "ES256",
+        "RS256"
+      ],
       "crypto": "Node crypto with real asymmetric keys"
     },
     "validation_receipts": {
       "format": "lutaml-validation-receipt-v1",
-      "kinds": ["document", "bundle", "manifest"]
+      "kinds": [
+        "document",
+        "bundle",
+        "manifest"
+      ]
     },
     "cli_commands": [
       "version",
@@ -48,7 +79,9 @@
       "source_revision": "8a8ef040963b7965388b01b58af33af2b0995f91",
       "shared_cases": 5,
       "required_ts_profile": "portable-exact-json-v1",
-      "required_case_ids": ["core-json-portable-exact"],
+      "required_case_ids": [
+        "core-json-portable-exact"
+      ],
       "result": "passing; Ruby-native profile cases refused by the portable reader"
     },
     "ruby_validation_parity": {
@@ -203,7 +236,8 @@
       "check_lockfile": "ok (lockfileVersion 3, 7 direct pins, 80 packages)",
       "build": "ok",
       "smoke_browser": "ok (iife bundle, 16744 bytes, 5 models, no Node globals)",
-      "smoke_clean_install": "ok (version 0.1.0, tarball install, CLI generate and check-version)"
+      "smoke_clean_install": "ok (version 0.1.0, tarball install, CLI generate and check-version)",
+      "test": "ok (56 test files, 2161 passed, 5 skipped; 86 Node test-runner tests passed)"
     }
   }
 }
