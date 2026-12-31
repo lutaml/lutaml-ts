@@ -95,6 +95,21 @@
     "exportMcpTools": { "vectors": ["test/json/fixtures/oracle.json"], "tests": ["test/contract/contract.test.ts"] },
     "exportOdcsContract": { "vectors": ["test/cli/bundle.json", "test/contract/fixtures/odcs-json-schema-v3.2.0.json"], "tests": ["test/contract/contract.test.ts"] },
     "mcpToolName": { "vectors": ["test/json/fixtures/oracle.json"], "tests": ["test/contract/contract.test.ts"] },
-    "selectRoots": { "vectors": ["test/fixtures/lml_conformance/core/schema.json"], "tests": ["test/contract/contract.test.ts"] }
+    "selectRoots": { "vectors": ["test/fixtures/lml_conformance/core/schema.json"], "tests": ["test/contract/contract.test.ts"] },
+    "SIGNATURE_FORMAT": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "bundleSignaturePayload": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "manifestSignaturePayload": { "vectors": ["test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/lml/signature.test.ts"] },
+    "parseSignatureEnvelope": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "signBundle": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "signManifest": { "vectors": ["test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/lml/signature.test.ts"] },
+    "signPayload": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "signatureEnvelopeJson": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "verifyBundleSignature": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "verifyManifestSignature": { "vectors": ["test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/lml/signature.test.ts"] },
+    "verifyPayload": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/signature.test.ts"] },
+    "RECEIPT_FORMAT": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/receipt.test.ts"] },
+    "createValidationReceipt": { "vectors": ["test/cli/bundle.json", "test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/lml/receipt.test.ts"] },
+    "validationReceiptJson": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/receipt.test.ts"] },
+    "verifyValidationReceipt": { "vectors": ["test/cli/bundle.json"], "tests": ["test/lml/receipt.test.ts"] }
   }
 }

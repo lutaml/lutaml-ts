@@ -195,3 +195,57 @@ describe("contract export CLI", () => {
     expect(missing.stderr).toContain("dangling_reference");
   });
 });
+
+describe("signature and receipt CLI", () => {
+  it("signs a bundle, verifies the signature and refuses a tampered bundle", async () => {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const privateFile = join(SCRATCH, "sign-key.pem");
+    const publicFile = join(SCRATCH, "verify-key.pem");
+    const signatureFile = join(SCRATCH, "bundle.sig.json");
+    writeFileSync(privateFile, privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    writeFileSync(publicFile, publicKey.export({ type: "spki", format: "pem" }).toString());
+    const signed = cli(["sign", "bundle", BUNDLE, "--key", privateFile, "--key-id", "ci", "--out", signatureFile]);
+    expect(signed.status).toBe(0);
+    expect(signed.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const envelope = JSON.parse(readFileSync(signatureFile, "utf8")) as Record<string, unknown>;
+    expect(envelope).toMatchObject({ format: "lutaml-detached-signature-v1", algorithm: "ed25519", key_id: "ci" });
+    const verified = cli(["verify", "signature", "bundle", BUNDLE, "--signature", signatureFile, "--public-key", publicFile]);
+    expect(verified.status).toBe(0);
+    expect(verified.stdout).toBe(`ok: ${signed.stdout}`);
+    const tampered = join(SCRATCH, "tampered-bundle.json");
+    const bundleDoc = JSON.parse(readFileSync(BUNDLE, "utf8")) as { roots: string[] };
+    bundleDoc.roots = ["Codec::Line@default", ...bundleDoc.roots];
+    writeFileSync(tampered, JSON.stringify(bundleDoc));
+    const refused = cli(["verify", "signature", "bundle", tampered, "--signature", signatureFile, "--public-key", publicFile]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain("checksum_mismatch");
+    expect(cli(["sign", "bundle", BUNDLE]).status).toBe(2);
+    expect(cli(["verify", "signature", "bundle", BUNDLE]).status).toBe(2);
+  });
+
+  it("writes validation receipts, pins them and flags mismatched input", () => {
+    const receiptFile = join(SCRATCH, "bundle.receipt.json");
+    const made = cli(["receipt", "bundle", BUNDLE, "--format", "json", "--out", receiptFile]);
+    expect(made.status).toBe(0);
+    expect(made.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const receipt = JSON.parse(readFileSync(receiptFile, "utf8")) as Record<string, unknown>;
+    expect(receipt).toMatchObject({ format: "lutaml-validation-receipt-v1", kind: "bundle", result: { valid: true } });
+    const verified = cli(["verify", "receipt", receiptFile, "--input", BUNDLE, "--expected-lml-checksum", receipt["lml_checksum"] as string]);
+    expect(verified.status).toBe(0);
+    expect(verified.stdout).toBe(`ok: ${made.stdout}`);
+    const wrongPin = cli(["verify", "receipt", receiptFile, "--expected-lml-checksum", `sha256:${"0".repeat(64)}`]);
+    expect(wrongPin.status).toBe(1);
+    expect(wrongPin.stderr).toContain("checksum_mismatch");
+    const wrongInput = cli(["verify", "receipt", receiptFile, "--input", join(HERE, "bindings.json")]);
+    expect(wrongInput.status).toBe(1);
+    expect(wrongInput.stderr).toContain("checksum_mismatch");
+    const invalidInput = join(SCRATCH, "invalid.json");
+    writeFileSync(invalidInput, '{"lml":2}');
+    const invalidReceipt = cli(["receipt", "document", invalidInput]);
+    expect(invalidReceipt.status).toBe(0);
+    expect(JSON.parse(invalidReceipt.stdout)).toMatchObject({ result: { valid: false, reason: "invalid_document" }, lml_checksum: null });
+    expect(cli(["receipt", "widget", BUNDLE]).status).toBe(2);
+    expect(cli(["verify", "receipt"]).status).toBe(2);
+  });
+});
