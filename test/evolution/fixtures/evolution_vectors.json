@@ -1,0 +1,297 @@
+{
+  "provenance": {
+    "source": "lutaml/lutaml lib/lutaml/model/evolution_steps.rb and spec/lutaml/model/evolution_spec.rb",
+    "semantics": "expectations transcribed from the Ruby EvolutionSteps implementation and its spec cases; declarative steps are the TS wire form"
+  },
+  "cases": [
+    {
+      "id": "rename-basic",
+      "document": {
+        "author": "Ruth",
+        "name": "n"
+      },
+      "steps": [
+        {
+          "op": "rename",
+          "from": "author",
+          "to": "creator"
+        }
+      ],
+      "expected": {
+        "name": "n",
+        "creator": "Ruth"
+      }
+    },
+    {
+      "id": "rename-current-name-wins",
+      "document": {
+        "author": "old",
+        "creator": "new"
+      },
+      "steps": [
+        {
+          "op": "rename",
+          "from": "author",
+          "to": "creator"
+        }
+      ],
+      "expected": {
+        "author": "old",
+        "creator": "new"
+      }
+    },
+    {
+      "id": "rename-absent",
+      "document": {
+        "name": "n"
+      },
+      "steps": [
+        {
+          "op": "rename",
+          "from": "author",
+          "to": "creator"
+        }
+      ],
+      "expected": {
+        "name": "n"
+      }
+    },
+    {
+      "id": "move-dot-path",
+      "document": {
+        "creator": "Ruth",
+        "name": "n"
+      },
+      "steps": [
+        {
+          "op": "move",
+          "from": "creator",
+          "to": [
+            "meta",
+            "creator"
+          ]
+        }
+      ],
+      "expected": {
+        "name": "n",
+        "meta": {
+          "creator": "Ruth"
+        }
+      }
+    },
+    {
+      "id": "move-into-existing-object",
+      "document": {
+        "creator": "Ruth",
+        "meta": {
+          "kept": true
+        }
+      },
+      "steps": [
+        {
+          "op": "move",
+          "from": "creator",
+          "to": [
+            "meta",
+            "creator"
+          ]
+        }
+      ],
+      "expected": {
+        "meta": {
+          "kept": true,
+          "creator": "Ruth"
+        }
+      }
+    },
+    {
+      "id": "move-nil-removes-source",
+      "document": {
+        "creator": null,
+        "other": 1
+      },
+      "steps": [
+        {
+          "op": "move",
+          "from": "creator",
+          "to": [
+            "meta",
+            "creator"
+          ]
+        }
+      ],
+      "expected": {
+        "other": 1
+      }
+    },
+    {
+      "id": "move-replaces-nil-intermediate",
+      "document": {
+        "creator": "Ruth",
+        "meta": null
+      },
+      "steps": [
+        {
+          "op": "move",
+          "from": "creator",
+          "to": [
+            "meta",
+            "creator"
+          ]
+        }
+      ],
+      "expected": {
+        "meta": {
+          "creator": "Ruth"
+        }
+      }
+    },
+    {
+      "id": "move-non-object-target-refused",
+      "document": {
+        "creator": "Ruth",
+        "meta": "text"
+      },
+      "steps": [
+        {
+          "op": "move",
+          "from": "creator",
+          "to": [
+            "meta",
+            "creator"
+          ]
+        }
+      ],
+      "error_code": "non_object_target"
+    },
+    {
+      "id": "merge-objects",
+      "document": {
+        "a": {
+          "x": 1,
+          "y": 2
+        },
+        "b": {
+          "y": 3,
+          "z": 4
+        },
+        "keep": true
+      },
+      "steps": [
+        {
+          "op": "merge",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "merged"
+        }
+      ],
+      "expected": {
+        "keep": true,
+        "merged": {
+          "x": 1,
+          "y": 3,
+          "z": 4
+        }
+      }
+    },
+    {
+      "id": "merge-empty-is-null",
+      "document": {
+        "a": {
+          "x": 1
+        }
+      },
+      "steps": [
+        {
+          "op": "merge",
+          "from": [],
+          "to": "merged"
+        }
+      ],
+      "expected": {
+        "a": {
+          "x": 1
+        },
+        "merged": null
+      }
+    },
+    {
+      "id": "merge-non-objects-refused",
+      "document": {
+        "a": "x",
+        "b": {
+          "y": 2
+        }
+      },
+      "steps": [
+        {
+          "op": "merge",
+          "from": [
+            "a",
+            "b"
+          ],
+          "to": "merged"
+        }
+      ],
+      "error_code": "merge_requires_function"
+    },
+    {
+      "id": "drop-keys",
+      "document": {
+        "first_name": "Ada",
+        "last_name": "L",
+        "deprecated_field": "gone",
+        "keep": "yes"
+      },
+      "steps": [
+        {
+          "op": "drop",
+          "keys": [
+            "first_name",
+            "last_name",
+            "deprecated_field"
+          ]
+        }
+      ],
+      "expected": {
+        "keep": "yes"
+      }
+    },
+    {
+      "id": "v1-to-v2-sequence",
+      "document": {
+        "author": "Ruth",
+        "first_name": "Ada",
+        "last_name": "L",
+        "tag": "core",
+        "deprecated_field": "gone"
+      },
+      "steps": [
+        {
+          "op": "rename",
+          "from": "author",
+          "to": "creator"
+        },
+        {
+          "op": "rename",
+          "from": "tag",
+          "to": "tags"
+        },
+        {
+          "op": "drop",
+          "keys": [
+            "first_name",
+            "last_name",
+            "deprecated_field"
+          ]
+        }
+      ],
+      "expected": {
+        "creator": "Ruth",
+        "tags": "core"
+      }
+    }
+  ]
+}

@@ -24,3 +24,5 @@ export { canonicalManifestJson, generateArtifacts, sha256Of, staleFiles } from "
 export type { ArtifactInput, ArtifactSet, StaleReport } from "./artifacts/index.js";
 export { listArtifactFiles, manifestChecksum, verifyArtifacts, verifyBundleChecksum } from "./lml/verify.js";
 export type { VerifyArtifactsOptions } from "./lml/verify.js";
+export { applyEvolution, EvolutionError, wireDrop, wireMerge, wireMove, wireRename } from "./evolution/index.js";
+export type { EvolutionErrorCode, EvolutionStep } from "./evolution/index.js";

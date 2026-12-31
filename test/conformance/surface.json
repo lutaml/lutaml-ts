@@ -76,6 +76,12 @@
     "verifyArtifacts": { "vectors": ["test/conformance/expected-digest.txt", "test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/cli/verify.test.ts", "test/conformance/surface.test.ts"] },
     "verifyBundleChecksum": { "vectors": ["test/cli/bundle.json"], "tests": ["test/cli/verify.test.ts", "test/conformance/surface.test.ts"] },
     "xmlEmitter": { "vectors": ["test/xml/fixtures/oracle.json"], "tests": ["test/xml/xml.test.ts"] },
-    "yamlEmitter": { "vectors": ["test/yaml/fixtures/oracle.json"], "tests": ["test/yaml/codecs.test.ts"] }
+    "yamlEmitter": { "vectors": ["test/yaml/fixtures/oracle.json"], "tests": ["test/yaml/codecs.test.ts"] },
+    "applyEvolution": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "EvolutionError": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "wireDrop": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "wireMerge": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "wireMove": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] },
+    "wireRename": { "vectors": ["test/evolution/fixtures/evolution_vectors.json"], "tests": ["test/evolution/evolution.test.ts"] }
   }
 }
