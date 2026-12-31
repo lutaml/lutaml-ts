@@ -154,3 +154,44 @@ describe("L5: --out is resolved through the real filesystem", () => {
     expect(existsSync(join(real, "manifest.json"))).toBe(true);
   });
 });
+
+describe("contract export CLI", () => {
+  it("exports JSON Schema, MCP tools and ODCS to stdout or --out", () => {
+    const schema = cli(["export", "json-schema", BUNDLE]);
+    expect(schema.status).toBe(0);
+    const schemaDoc = JSON.parse(schema.stdout) as Record<string, unknown>;
+    expect(schemaDoc["$schema"]).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect((schemaDoc["x-lutaml-contract"] as Record<string, unknown>)["profile"]).toBe("portable-exact-json-v1");
+
+    const mcp = cli(["export", "mcp", BUNDLE]);
+    expect(mcp.status).toBe(0);
+    const mcpDoc = JSON.parse(mcp.stdout) as { tools: { name: string; _meta: Record<string, unknown> }[] };
+    expect(mcpDoc.tools).toHaveLength(1);
+    expect(mcpDoc.tools[0]?.name).toBe("lml_codec_order_default");
+    expect(mcpDoc.tools[0]?._meta["lutaml/contract"]).toBeDefined();
+
+    const odcsFile = join(SCRATCH, "contract.odcs.json");
+    const odcs = cli(["export", "odcs", BUNDLE, "--profile", "permissive", "--out", odcsFile]);
+    expect(odcs.status).toBe(0);
+    expect(odcs.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const odcsDoc = JSON.parse(readFileSync(odcsFile, "utf8")) as Record<string, unknown>;
+    expect(odcsDoc["apiVersion"]).toBe("v3.2.0");
+    expect(odcsDoc["kind"]).toBe("DataContract");
+    const props = odcsDoc["customProperties"] as { property: string; value: unknown }[];
+    expect(props.find((p) => p.property === "lutamlSchemaProfile")?.value).toBe("permissive");
+
+    const rooted = cli(["export", "json-schema", BUNDLE, "--root", "Codec::Order@default", "--profile", "permissive"]);
+    expect(rooted.status).toBe(0);
+    expect((JSON.parse(rooted.stdout) as Record<string, unknown>)["x-lutaml-contract"]).toMatchObject({ schema_profile: "permissive" });
+  });
+
+  it("rejects bad export usage and dangling roots", () => {
+    expect(cli(["export", "yaml", BUNDLE]).status).toBe(2);
+    expect(cli(["export", "json-schema"]).status).toBe(2);
+    expect(cli(["export", "json-schema", BUNDLE, "--profile", "loose"]).status).toBe(2);
+    expect(cli(["export", "json-schema", BUNDLE, "--nope"]).status).toBe(2);
+    const missing = cli(["export", "json-schema", BUNDLE, "--root", "Missing@default"]);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("dangling_reference");
+  });
+});

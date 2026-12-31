@@ -28,3 +28,24 @@ export { applyEvolution, EvolutionError, wireDrop, wireMerge, wireMove, wireRena
 export type { EvolutionErrorCode, EvolutionStep } from "./evolution/index.js";
 export { PathError, parsePath, pathStepLabel, resolvePath } from "./path/index.js";
 export type { GraphPath, PathErrorCode, PathStep } from "./path/index.js";
+export {
+  CONTRACT_IDENTITY_FORMAT,
+  PORTABLE_WIRE_PROFILE,
+  contractIdentity,
+  defaultGeneratorVersion,
+  exportJsonSchema,
+  exportMcpTools,
+  exportOdcsContract,
+  mcpToolName,
+  selectRoots,
+} from "./contract/index.js";
+export type {
+  ContractIdentity,
+  ContractIdentityOptions,
+  ContractProfile,
+  JsonSchemaObject,
+  JsonSchemaOptions,
+  McpTool,
+  OdcsCustomProperty,
+  OdcsExportOptions,
+} from "./contract/index.js";

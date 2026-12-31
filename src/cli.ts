@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { LmlError } from "./contracts.js";
 import type { Bindings, SchemaFormat } from "./contracts.js";
 import { generateArtifacts, staleFiles } from "./artifacts/index.js";
+import { exportJsonSchema, exportMcpTools, exportOdcsContract } from "./contract/index.js";
+import type { ContractProfile } from "./contract/index.js";
 import { bundleChecksum, loadBundle } from "./lml/index.js";
 import type { KeyValueFormat } from "./codecs/index.js";
 import { checkDocumentVersion } from "./version.js";
@@ -24,6 +26,11 @@ commands:
                               exit 1 (checksum_mismatch) unless the bundle's checksum equals the pin
   verify artifacts <dir> --expected-sha256 <sha256:...> [--bundle <bundle>]
                               check manifest digest, every listed file and that no file is extra or missing
+  export json-schema|mcp|odcs <bundle> [options]
+                              export a JSON Schema 2020-12, MCP tool or ODCS v3.2 contract
+      --root <model@register> export this root (repeatable; default the bundle roots)
+      --profile strict|permissive
+      --out <file>            write the JSON document to a file; stdout prints its identity digest
 `;
 
 interface GenerateArgs {
@@ -68,6 +75,81 @@ function parseGenerate(args: readonly string[]): GenerateArgs {
 
 function schemaFormat(path: string): SchemaFormat {
   return /\.ya?ml$/i.test(path) ? "yaml" : "json";
+}
+
+type ExportFormat = "json-schema" | "mcp" | "odcs";
+
+interface ExportArgs {
+  readonly format: ExportFormat;
+  readonly bundle: string;
+  readonly roots: readonly string[];
+  readonly profile: ContractProfile;
+  readonly out: string | undefined;
+  readonly title: string | undefined;
+}
+
+function parseExport(args: readonly string[]): ExportArgs {
+  const [format, bundle, ...rest] = args;
+  if (format !== "json-schema" && format !== "mcp" && format !== "odcs") {
+    throw new UsageError("export needs a format: json-schema, mcp or odcs");
+  }
+  if (bundle === undefined) throw new UsageError("missing <bundle>");
+  const roots: string[] = [];
+  let profile: ContractProfile = "strict";
+  let out: string | undefined;
+  let title: string | undefined;
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i] as string;
+    const value = (): string => {
+      i += 1;
+      const next = rest[i];
+      if (next === undefined) throw new UsageError(`${arg} needs a value`);
+      return next;
+    };
+    if (arg === "--root") roots.push(value());
+    else if (arg === "--profile") {
+      const next = value();
+      if (next !== "strict" && next !== "permissive") throw new UsageError(`unknown profile ${next}`);
+      profile = next;
+    } else if (arg === "--out") out = value();
+    else if (arg === "--title") title = value();
+    else throw new UsageError(`unexpected argument ${arg}`);
+  }
+  return { format, bundle, roots, profile, out, title };
+}
+
+function exportContract(args: readonly string[]): number {
+  const parsed = parseExport(args);
+  const bundle = loadBundle(readFileSync(parsed.bundle), schemaFormat(parsed.bundle));
+  const options = {
+    ...(parsed.roots.length > 0 ? { roots: parsed.roots } : {}),
+    profile: parsed.profile,
+    ...(parsed.title === undefined ? {} : { title: parsed.title }),
+  };
+  let document: unknown;
+  let digest: string | undefined;
+  if (parsed.format === "json-schema") {
+    const schema = exportJsonSchema(bundle, options);
+    document = schema;
+    digest = (schema["x-lutaml-contract"] as { contract_digest?: string } | undefined)?.contract_digest;
+  } else if (parsed.format === "mcp") {
+    const tools = exportMcpTools(bundle, options);
+    document = { tools };
+    digest = tools[0]?._meta["lutaml/contract"].contract_digest;
+  } else {
+    const contract = exportOdcsContract(bundle, options);
+    document = contract;
+    const props = contract["customProperties"] as readonly { readonly property: string; readonly value: unknown }[] | undefined;
+    const identity = props?.find((p) => p.property === "lutamlContractIdentity")?.value as { contract_digest?: string } | undefined;
+    digest = identity?.contract_digest;
+  }
+  const text = `${JSON.stringify(document, null, 2)}\n`;
+  if (parsed.out === undefined) process.stdout.write(text);
+  else {
+    writeFileSync(parsed.out, text, "utf8");
+    process.stdout.write(`${digest ?? ""}\n`);
+  }
+  return 0;
 }
 
 /** Generated file content, undefined when absent; anything that is not a regular file reads as a mismatch, never opened. */
@@ -205,6 +287,8 @@ export function run(argv: readonly string[]): number {
         return generate(argv.slice(1));
       case "verify":
         return verify(argv.slice(1));
+      case "export":
+        return exportContract(argv.slice(1));
       default:
         process.stderr.write(USAGE);
         return 2;

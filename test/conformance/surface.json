@@ -86,6 +86,15 @@
     "PathError": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
     "parsePath": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
     "pathStepLabel": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
-    "resolvePath": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] }
+    "resolvePath": { "vectors": ["test/path/fixtures/ruby_path_parity.json"], "tests": ["test/path/path.test.ts"] },
+    "CONTRACT_IDENTITY_FORMAT": { "vectors": ["test/fixtures/lml_conformance/core/schema.json"], "tests": ["test/contract/contract.test.ts"] },
+    "PORTABLE_WIRE_PROFILE": { "vectors": ["test/fixtures/lml_conformance/core/schema.json"], "tests": ["test/contract/contract.test.ts"] },
+    "contractIdentity": { "vectors": ["test/fixtures/lml_conformance/core/schema.json", "test/json/fixtures/oracle.json"], "tests": ["test/contract/contract.test.ts"] },
+    "defaultGeneratorVersion": { "vectors": ["test/fixtures/lml_conformance/core/manifest.json"], "tests": ["test/contract/contract.test.ts"] },
+    "exportJsonSchema": { "vectors": ["test/json/fixtures/oracle.json", "test/cli/bundle.json"], "tests": ["test/contract/contract.test.ts"] },
+    "exportMcpTools": { "vectors": ["test/json/fixtures/oracle.json"], "tests": ["test/contract/contract.test.ts"] },
+    "exportOdcsContract": { "vectors": ["test/cli/bundle.json", "test/contract/fixtures/odcs-json-schema-v3.2.0.json"], "tests": ["test/contract/contract.test.ts"] },
+    "mcpToolName": { "vectors": ["test/json/fixtures/oracle.json"], "tests": ["test/contract/contract.test.ts"] },
+    "selectRoots": { "vectors": ["test/fixtures/lml_conformance/core/schema.json"], "tests": ["test/contract/contract.test.ts"] }
   }
 }
