@@ -14,6 +14,10 @@ permissions:
   contents: read
   id-token: write
 
+# The moxml-ts git dependency runs `gh api` in its prepare script, which needs a token in Actions.
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -24,17 +28,17 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      - name: Use a trusted-publishing-capable npm
+        run: npm install -g npm@11.5.1
+      - name: Install dependencies
+        run: npm install --package-lock=false
+      - name: Build and test
+        run: npm run build && npm test
       - name: Stamp the requested version
         env:
           RELEASE_VERSION: ${{ github.event.inputs.version }}
         run: >-
           node -e "const fs=require('fs');const
           p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.RELEASE_VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
-      - name: Use a trusted-publishing-capable npm
-        run: npm install -g npm@11.5.1
-      - name: Install dependencies
-        run: npm install --package-lock=false
-      - name: Build and test
-        run: npm test
       - name: Publish with provenance
         run: npm publish --provenance --access public
