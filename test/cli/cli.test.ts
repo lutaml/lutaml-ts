@@ -154,3 +154,98 @@ describe("L5: --out is resolved through the real filesystem", () => {
     expect(existsSync(join(real, "manifest.json"))).toBe(true);
   });
 });
+
+describe("contract export CLI", () => {
+  it("exports JSON Schema, MCP tools and ODCS to stdout or --out", () => {
+    const schema = cli(["export", "json-schema", BUNDLE]);
+    expect(schema.status).toBe(0);
+    const schemaDoc = JSON.parse(schema.stdout) as Record<string, unknown>;
+    expect(schemaDoc["$schema"]).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect((schemaDoc["x-lutaml-contract"] as Record<string, unknown>)["profile"]).toBe("portable-exact-json-v1");
+
+    const mcp = cli(["export", "mcp", BUNDLE]);
+    expect(mcp.status).toBe(0);
+    const mcpDoc = JSON.parse(mcp.stdout) as { tools: { name: string; _meta: Record<string, unknown> }[] };
+    expect(mcpDoc.tools).toHaveLength(1);
+    expect(mcpDoc.tools[0]?.name).toBe("lml_codec_order_default");
+    expect(mcpDoc.tools[0]?._meta["lutaml/contract"]).toBeDefined();
+
+    const odcsFile = join(SCRATCH, "contract.odcs.json");
+    const odcs = cli(["export", "odcs", BUNDLE, "--profile", "permissive", "--out", odcsFile]);
+    expect(odcs.status).toBe(0);
+    expect(odcs.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const odcsDoc = JSON.parse(readFileSync(odcsFile, "utf8")) as Record<string, unknown>;
+    expect(odcsDoc["apiVersion"]).toBe("v3.2.0");
+    expect(odcsDoc["kind"]).toBe("DataContract");
+    const props = odcsDoc["customProperties"] as { property: string; value: unknown }[];
+    expect(props.find((p) => p.property === "lutamlSchemaProfile")?.value).toBe("permissive");
+
+    const rooted = cli(["export", "json-schema", BUNDLE, "--root", "Codec::Order@default", "--profile", "permissive"]);
+    expect(rooted.status).toBe(0);
+    expect((JSON.parse(rooted.stdout) as Record<string, unknown>)["x-lutaml-contract"]).toMatchObject({ schema_profile: "permissive" });
+  });
+
+  it("rejects bad export usage and dangling roots", () => {
+    expect(cli(["export", "yaml", BUNDLE]).status).toBe(2);
+    expect(cli(["export", "json-schema"]).status).toBe(2);
+    expect(cli(["export", "json-schema", BUNDLE, "--profile", "loose"]).status).toBe(2);
+    expect(cli(["export", "json-schema", BUNDLE, "--nope"]).status).toBe(2);
+    const missing = cli(["export", "json-schema", BUNDLE, "--root", "Missing@default"]);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("dangling_reference");
+  });
+});
+
+describe("signature and receipt CLI", () => {
+  it("signs a bundle, verifies the signature and refuses a tampered bundle", async () => {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const privateFile = join(SCRATCH, "sign-key.pem");
+    const publicFile = join(SCRATCH, "verify-key.pem");
+    const signatureFile = join(SCRATCH, "bundle.sig.json");
+    writeFileSync(privateFile, privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    writeFileSync(publicFile, publicKey.export({ type: "spki", format: "pem" }).toString());
+    const signed = cli(["sign", "bundle", BUNDLE, "--key", privateFile, "--key-id", "ci", "--out", signatureFile]);
+    expect(signed.status).toBe(0);
+    expect(signed.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const envelope = JSON.parse(readFileSync(signatureFile, "utf8")) as Record<string, unknown>;
+    expect(envelope).toMatchObject({ format: "lutaml-detached-signature-v1", algorithm: "ed25519", key_id: "ci" });
+    const verified = cli(["verify", "signature", "bundle", BUNDLE, "--signature", signatureFile, "--public-key", publicFile]);
+    expect(verified.status).toBe(0);
+    expect(verified.stdout).toBe(`ok: ${signed.stdout}`);
+    const tampered = join(SCRATCH, "tampered-bundle.json");
+    const bundleDoc = JSON.parse(readFileSync(BUNDLE, "utf8")) as { roots: string[] };
+    bundleDoc.roots = ["Codec::Line@default", ...bundleDoc.roots];
+    writeFileSync(tampered, JSON.stringify(bundleDoc));
+    const refused = cli(["verify", "signature", "bundle", tampered, "--signature", signatureFile, "--public-key", publicFile]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain("checksum_mismatch");
+    expect(cli(["sign", "bundle", BUNDLE]).status).toBe(2);
+    expect(cli(["verify", "signature", "bundle", BUNDLE]).status).toBe(2);
+  });
+
+  it("writes validation receipts, pins them and flags mismatched input", () => {
+    const receiptFile = join(SCRATCH, "bundle.receipt.json");
+    const made = cli(["receipt", "bundle", BUNDLE, "--format", "json", "--out", receiptFile]);
+    expect(made.status).toBe(0);
+    expect(made.stdout).toMatch(/^sha256:[0-9a-f]{64}\n$/);
+    const receipt = JSON.parse(readFileSync(receiptFile, "utf8")) as Record<string, unknown>;
+    expect(receipt).toMatchObject({ format: "lutaml-validation-receipt-v1", kind: "bundle", result: { valid: true } });
+    const verified = cli(["verify", "receipt", receiptFile, "--input", BUNDLE, "--expected-lml-checksum", receipt["lml_checksum"] as string]);
+    expect(verified.status).toBe(0);
+    expect(verified.stdout).toBe(`ok: ${made.stdout}`);
+    const wrongPin = cli(["verify", "receipt", receiptFile, "--expected-lml-checksum", `sha256:${"0".repeat(64)}`]);
+    expect(wrongPin.status).toBe(1);
+    expect(wrongPin.stderr).toContain("checksum_mismatch");
+    const wrongInput = cli(["verify", "receipt", receiptFile, "--input", join(HERE, "bindings.json")]);
+    expect(wrongInput.status).toBe(1);
+    expect(wrongInput.stderr).toContain("checksum_mismatch");
+    const invalidInput = join(SCRATCH, "invalid.json");
+    writeFileSync(invalidInput, '{"lml":2}');
+    const invalidReceipt = cli(["receipt", "document", invalidInput]);
+    expect(invalidReceipt.status).toBe(0);
+    expect(JSON.parse(invalidReceipt.stdout)).toMatchObject({ result: { valid: false, reason: "invalid_document" }, lml_checksum: null });
+    expect(cli(["receipt", "widget", BUNDLE]).status).toBe(2);
+    expect(cli(["verify", "receipt"]).status).toBe(2);
+  });
+});

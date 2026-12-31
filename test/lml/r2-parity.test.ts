@@ -62,8 +62,15 @@ describe("R2 parity with the Ruby validator (golden cases)", () => {
     expect(run(byName.get("bundle_depth_101") as Golden)?.info.reason).toBe("invalid_document");
   });
 
-  it("legacy v1 JSON documents keep the last duplicate key (only bundle text refuses duplicates)", () => {
-    const loaded = loadDocument(enc.encode('{"lml":1,"model":"A","model":"B"}'), "json");
-    expect((loaded.document as { model: string }).model).toBe("B");
+  it("JSON text refuses a duplicate key in documents, bundles and manifests alike", () => {
+    const duplicate = enc.encode('{"lml":1,"model":"A","model":"B"}');
+    let error: unknown;
+    try {
+      loadDocument(duplicate, "json");
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error instanceof LmlError).toBe(true);
+    expect((error as LmlError).info).toMatchObject({ reason: "invalid_document", detail: 'duplicate key "model"' });
   });
 });

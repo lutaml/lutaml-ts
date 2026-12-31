@@ -21,13 +21,17 @@ export is added without a vector and test entry.
 | Surface | Exports | Behaviour |
 |---|---|---|
 | Contract types and errors | `ABSENT`, `ERROR_CODES`, `LML_DOCUMENT_VERSION`, `LML_BUNDLE_VERSION`, `MANIFEST_VERSION`, `REPLAY_CORPUS_VERSION`, `LmlError`, `PACKAGE_NAME`, `checkDocumentVersion` | LML v2 documents in v1 bundles, v1 legacy document loading, manifest v1, replay corpus v1, choices v1. Structured `reason`, `model_id`, `location`, `detail` and JSON-pointer paths. |
-| LML loading and identity | `loadBundle`, `loadDocument`, `loadManifest`, `bundleCanonicalJson`, `bundleChecksum`, `modelChecksum`, `rubyFloat`, `RawFloat` | Reads JSON and safe YAML without aliases, anchors or tags; refuses inputs that Ruby (Psych) and YAML 1.2 read differently, duplicate bundle keys, lone UTF-16 surrogates, excessive depth and non-neutral values. Canonical JSON and SHA-256 digests match Ruby. |
+| LML loading and identity | `loadBundle`, `loadDocument`, `loadManifest`, `bundleCanonicalJson`, `bundleChecksum`, `modelChecksum`, `rubyFloat`, `RawFloat` | Reads JSON and safe YAML without aliases, anchors or tags; refuses inputs that Ruby (Psych) and YAML 1.2 read differently, duplicate JSON/YAML object keys, lone UTF-16 surrogates, excessive depth and non-neutral values. Canonical JSON and SHA-256 digests match Ruby. |
 | Exact values | `parseInteger`, `formatInteger`, `parseDecimal`, `decimalLexical`, `decimalCanonical`, `canonicalDecimalString`, `compareDecimal`, `rational`, `rationalFromDecimalString`, `rationalToDecimalString`, `compare`, `equals`, `add`, `sub`, `mul`, `div`, `gcd`, `MAX_DECIMAL_DIGITS` | Arbitrary-precision integers and decimals (lexical form preserved) and bigint rationals. Non-terminating decimal expansion raises `nonterminating_rational`; no IEEE-754 intermediate is used. The `lutaml/exact` subpath exports `Decimal`/`Rational` bindings (`is*`, `parse*`, `format*`). |
 | TypeScript model generator | `generateModels`, `generateModelsWith` | Emits deterministic `runtime.ts`, `models.ts` and `index.ts`: typed classes, static validators, constructors, apply-default provenance, explicit model `choices` validation, `custom_initialize` stubs and typed handwritten serialization hooks. Output compiles under strict `tsc`; no schema code is evaluated. |
 | Key-value codecs | `createKeyValueEmitter`, `generateJsonCodecs`, `jsonEmitter`, `yamlEmitter` | Emits `json/` and `yaml/` codec modules (`codecs.ts`, `runtime.ts`, `index.ts`) with per-model `parse`/`stringify`/`decode`/`encode`, nil/empty/default render policies, polymorphism, unions of discriminator cases and hooks. JSON uses the strict `portable-exact-json-v1` reader/writer; YAML delegates parse/stringify to a caller-supplied YAML library. |
 | XML codecs | `createXmlEmitter`, `xmlEmitter` | Emits `xml/` codecs over the pinned `moxml-ts` facade: namespace policies, aliases, ordered and mixed content (`__lml_content` tokens for elements, text, CDATA, comments and processing instructions, plus input attribute order), sequences/choices, scalar content, CDATA sections, catch-all `any_attribute` rules, polymorphic elements and XML hook handlers. |
 | Artifacts and verification | `generateArtifacts`, `canonicalManifestJson`, `sha256Of`, `staleFiles`, `manifestChecksum`, `listArtifactFiles`, `verifyArtifacts`, `verifyBundleChecksum` | Generates models, codecs, `manifest.json` and `manifest.sha256` byte-identically from the same input; verifies canonical manifest digest, file digests, exact case paths, forbidden symlinks/FIFOs and extra or missing files; `staleFiles` supports `--check`. |
-| CLI (`lutaml` bin) | `dist/cli.js` commands | `version`, `check-version`, `generate <bundle> --out <dir>` (`--format json|yaml`, `--bindings`, `--check`), `verify bundle|artifacts --expected-sha256`. |
+| Wire evolution | `applyEvolution`, `EvolutionError`, `wireRename`, `wireMove`, `wireMerge`, `wireDrop` | Declarative wire-level migration steps mirroring Ruby `EvolutionSteps` (lutaml #265): rename, move to a dot/array path, merge with a function or shallow object merge, drop. Steps run in declaration order over a deep copy and leave the source unchanged. Ruby's `evolution from:` closures do not travel in LML bundles. |
+| Graph paths | `PathError`, `parsePath`, `pathStepLabel`, `resolvePath` | Parses the shared `ruby_path_parity.json` syntax (`.` separators, `[n]` and numeric indices, `\` escapes, `@children`/`@links`/`@residue`) and resolves attribute and index steps over plain data. Structural selectors parse but refuse `unsupported_path` without a live graph. |
+| Contract exports | `CONTRACT_IDENTITY_FORMAT`, `PORTABLE_WIRE_PROFILE`, `contractIdentity`, `defaultGeneratorVersion`, `selectRoots`, `exportJsonSchema`, `exportMcpTools`, `mcpToolName`, `exportOdcsContract` | Versioned contract identity (bundle checksum, per-root model checksums, profile, generator version, contract digest); JSON Schema 2020-12 (`strict` portable-exact and `permissive` profiles); MCP tool `inputSchema`/`outputSchema` and `_meta`; ODCS v3.2 DataContract validated against the vendored schema. Unsupported mappings, hooks, types and unbound facets refuse by name. |
+| Signatures and receipts | `SIGNATURE_FORMAT`, `signPayload`, `verifyPayload`, `parseSignatureEnvelope`, `signatureEnvelopeJson`, `bundleSignaturePayload`, `manifestSignaturePayload`, `signBundle`, `verifyBundleSignature`, `signManifest`, `verifyManifestSignature`, `RECEIPT_FORMAT`, `createValidationReceipt`, `verifyValidationReceipt`, `validationReceiptJson` | Detached `lutaml-detached-signature-v1` envelopes using real Node crypto (Ed25519, ECDSA P-256, RSASSA-PKCS1-v1_5 RSA >= 2048) over canonical bundle (without provenance) or manifest bytes; strict envelope validation; `lutaml-validation-receipt-v1` records with canonical `receipt_digest`, digest pins and optional input revalidation. Node-only. |
+| CLI (`lutaml` bin) | `dist/cli.js` commands | `version`, `check-version`, `generate <bundle> --out <dir>` (`--format json|yaml`, `--bindings`, `--check`), `verify bundle|artifacts --expected-sha256`, `verify signature bundle`, `verify receipt`, `export json-schema|mcp|odcs`, `sign bundle`, `receipt document|bundle|manifest`. |
 | Compatibility validator and emitter | `validateBundle`, `ValidationError`, `emitModels`, `modelNames` | Preserved from the original package scaffold: parsed-JSON bundle validation with optional checksum pins, and a standalone `models.ts` interface/validator emitter using the Rust emitter's name normalization. Existing consumers keep this API; new code should prefer the full surface above. |
 
 ### Explicit model choices
@@ -82,6 +86,14 @@ is in [`docs/serialization-hooks.md`](serialization-hooks.md).
   0.12.73. Loaders (`loadBundle`, `loadDocument`, `loadManifest`) use the strict
   `yaml` parser and refuse anchors, aliases, tags and YAML-1.1/1.2 divergent
   scalars.
+* **Contract schema profiles.** `exportJsonSchema` defaults to `strict`,
+  which describes `portable-exact-json-v1` (exact numbers as strings, lone
+  collection values accepted as the reader wraps them). `permissive` widens
+  exact numeric positions to JSON numbers as an agent-facing description of
+  Ruby-native producers; the generated TypeScript codecs still consume
+  `strict` only. Integer facets on exact strings, float canonicality, calendar
+  dates and token whitespace are enforced by the runtime and recorded as
+  schema annotations. See [`contract-and-signing.md`](contract-and-signing.md).
 * **XML codecs** target the pinned `moxml-ts` facade. Parity with Ruby is XML
   tree and model-data equality; byte equality with Ruby's pretty-printed
   output is not claimed (see `docs/mml-pilot.md` for the historical MML pilot
@@ -120,7 +132,10 @@ repository instead.
 | TOML / INI | Built-in registry formats, TOML codecs | Pure-LML classes support `from_toml`/`to_toml` | Not provided |
 | LML text compiler (`.lml` source, includes, schemas) | `parse_lml`, `lutaml_rs::lml::live`, schema generation | `lutaml.compile`, `lutaml.load` with require/include resolution and metadata | Not provided; consumes JSON/YAML LML documents and bundles only |
 | Artifact manifest + verification + CLI | Artifacts module; shared manifest contract and Ruby `ArtifactVerifier` | `PortableBundle` serialization; no file-emitting artifact CLI | `generateArtifacts`, `verifyArtifacts`, `staleFiles`, `manifest.sha256`, `lutaml` CLI; Ruby `ArtifactVerifier` accepts generated artifacts |
-| Live graph, path lenses, editing | `graph` kernel, `NodeView`, path lenses, `delta_put` | `Graph`, `NodeView`, `GraphError`, shared operation JSON | Not provided |
+| Graph path syntax and data reads | `graph` kernel, `NodeView`, path lenses, `delta_put` | `Graph`, `NodeView`, `GraphError`, shared operation JSON | `parsePath` (pinned to `ruby_path_parity.json`) and plain-data `resolvePath`; live graph kernel, structural selectors and editing not provided |
+| Wire evolution | Ruby `evolution from:` closures (`EvolutionSteps`) | Not in this package's boundary | Declarative `applyEvolution` wire steps; Ruby closures do not travel in bundles |
+| Agent contract export | — | — | JSON Schema 2020-12, MCP tool schemas and ODCS v3.2 export with versioned contract identity; hooks and unsupported mappings refuse by name |
+| Detached signatures and receipts | — | — | `lutaml-detached-signature-v1` with real Node crypto and `lutaml-validation-receipt-v1`; envelope format documented in `contract-and-signing.md` |
 | Grammar pipeline / constrained generation | Optional `grammar` feature (parsanol) | Optional `grammar` feature bindings | Not provided |
 | Canonical equivalence (C14N, JCS, YAML, diff) | Optional `canon` feature | Optional `canon` bindings | Not provided; canonical JSON/checksums for the LML contract only |
 | WASM binding | Published WASM binding (`wasm` feature) | n/a | No WASM build in this package |
@@ -132,6 +147,12 @@ It does not implement Ruby's model DSL, `import_bundle`/
 `verify_materialization`, LML text compiler, `canon`, or grammar surface. XML
 tree/data parity is the boundary; byte-for-byte Ruby XML output is not claimed.
 Ruby's `ArtifactVerifier` is the external verifier for generated manifests.
+Ruby-host-only behaviors have no TypeScript runtime counterpart: model DSL
+declarations, evolution closures (replaced by declarative wire steps),
+imperative serialization bodies (only typed hook interfaces are emitted), live
+graph lenses and editing, and the grammar pipeline. Signing, receipt and
+contract-export helpers are Node-only; generated model and key-value codec
+code is browser-safe and exercised by `npm run smoke:browser`.
 
 ## Cross-runtime conformance vectors
 
@@ -144,6 +165,11 @@ Ruby's `ArtifactVerifier` is the external verifier for generated manifests.
 | XML codec oracle + data | `test/xml/fixtures/oracle.json`, `test/xml/oracle/generate.rb`, `test/fixtures/ts_generated/` | Ruby `lutaml` outputs, MML/UnitsML/Plurimath/Conversions source-produced fixtures |
 | LML validator and checksum goldens | `test/lml/fixtures/` | Ruby-generated v1/v2 canonical bytes, float vectors, R2 refusals, `ruby_portable_interop`; owned by `lutaml/lutaml` `spec/fixtures/lml_conformance` |
 | Exact value vectors | `test/values/exact-vectors.json` | Ruby `BigDecimal#to_s('F')` / rational vectors |
+| Ruby validation parity table | `test/lml/fixtures/ruby_parity_validation.json`, `test/lml/ruby-parity-validation.test.ts` | Derived from `lutaml/lutaml-rs` `tests/fixtures/ruby-parity.json` at `193e17f` (325 cases, 123 accepted, 96 Ruby checksums; 323/325 outcome agreement with the two documented divergences) |
+| Shared testsuite portable corpus | `test/fixtures/lutaml_testsuite/portable/`, `test/conformance/portable-corpus.test.ts` | Copied byte-identical from `lutaml/lutaml-testsuite` `corpus/portable` at `85de8ef`; kennel sample replayed byte-identically and contracts validated |
+| Graph path parity table | `test/path/fixtures/ruby_path_parity.json`, `test/path/path.test.ts` | Copied byte-identical from `lutaml/lutaml-rs` `tests/fixtures/graph/ruby_path_parity.json` at `193e17f` (13 accepted paths, 9 refusals) |
+| Evolution vectors | `test/evolution/fixtures/evolution_vectors.json`, `test/evolution/evolution.test.ts` | Transcribed from Ruby `lib/lutaml/model/evolution_steps.rb` and `spec/lutaml/model/evolution_spec.rb` |
+| ODCS v3.2 schema fixture | `test/contract/fixtures/odcs-json-schema-v3.2.0.json` | Bitol `open-data-contract-standard` at `1507cf49`, Apache-2.0, digest pinned in the provenance file and parity report |
 | Artifact digest and Ruby verification | `test/conformance/expected-digest.txt`, `.github/workflows/conformance.yml` | Generated artifacts are regenerated twice, compared byte-for-byte, then verified by `lutaml/lutaml` `scripts/lml/verify_artifacts.rb` with a tamper control |
 | Compatibility fixtures | `test/fixtures/*.json`, `test/fixtures/generate.rb` | Ruby `Lutaml::Model::Lml.export_bundle` bundle identity, tamper and capability cases |
 
@@ -169,3 +195,26 @@ Node test-runner suite.
 * A non-empty output directory with unlisted files, symlinks, FIFOs or
   unreadable entries: `invalid_document`; any digest mismatch:
   `checksum_mismatch`.
+* Contract export refuses serialized hooks, `root_mappings`, `child_mappings`,
+  `polymorphic_map`, unknown mapping keys/render policies, duplicate wire
+  keys and required unmapped attributes with `unsupported_mapping`; unbound
+  value-type facets refuse `missing_type_binding`; `double` refuses
+  `unsupported_type`; unknown builtins refuse `unknown_type`; unsafe regex
+  facets refuse `invalid_document`.
+* Signature envelopes refuse malformed fields, non-canonical or wrong-length
+  base64url signatures, keys other than Ed25519, ECDSA P-256 or RSA >= 2048
+  and mismatched key/algorithm combinations with `invalid_document`; unknown
+  algorithms refuse `unsupported_format`; payload digest or signature
+  mismatches refuse `checksum_mismatch`.
+* Validation receipts refuse malformed or unknown fields and invalid result
+  shapes with `invalid_document`, unsupported input formats with
+  `unsupported_format`, and digest, pin or revalidation mismatches with
+  `checksum_mismatch`.
+* Graph paths refuse malformed syntax with `invalid_path`, missing attributes
+  with `unknown_attribute`, indices on non-collections with
+  `not_a_collection`, out-of-range indices with `index_out_of_bounds`,
+  mistyped steps with `type_mismatch`, and structural selectors on plain data
+  with `unsupported_path`. Evolution steps refuse non-object documents and
+  non-object move targets with `EvolutionError` (`invalid_step`,
+  `non_object_target`) and non-hash merges without a function with
+  `merge_requires_function`.

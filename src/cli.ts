@@ -5,10 +5,15 @@ import { fileURLToPath } from "node:url";
 import { LmlError } from "./contracts.js";
 import type { Bindings, SchemaFormat } from "./contracts.js";
 import { generateArtifacts, staleFiles } from "./artifacts/index.js";
+import { exportJsonSchema, exportMcpTools, exportOdcsContract } from "./contract/index.js";
+import type { ContractProfile } from "./contract/index.js";
 import { bundleChecksum, loadBundle } from "./lml/index.js";
 import type { KeyValueFormat } from "./codecs/index.js";
 import { checkDocumentVersion } from "./version.js";
 import { ioGuard, listArtifactFiles, unlistedEntries, verifyArtifacts, verifyBundleChecksum } from "./lml/verify.js";
+import { signBundle, verifyBundleSignature } from "./lml/signature.js";
+import { createValidationReceipt, verifyValidationReceipt } from "./lml/receipt.js";
+import type { ValidationKind } from "./lml/receipt.js";
 
 const USAGE = `usage: lutaml <command>
 
@@ -24,6 +29,19 @@ commands:
                               exit 1 (checksum_mismatch) unless the bundle's checksum equals the pin
   verify artifacts <dir> --expected-sha256 <sha256:...> [--bundle <bundle>]
                               check manifest digest, every listed file and that no file is extra or missing
+  export json-schema|mcp|odcs <bundle> [options]
+                              export a JSON Schema 2020-12, MCP tool or ODCS v3.2 contract
+      --root <model@register> export this root (repeatable; default the bundle roots)
+      --profile strict|permissive
+      --out <file>            write the JSON document to a file; stdout prints its identity digest
+  sign bundle <bundle> --key <private.pem> [--key-id <id>] [--out <signature.json>]
+                              write a detached lutaml-detached-signature-v1 envelope
+  verify signature bundle <bundle> --signature <signature.json> --public-key <public.pem>
+                              exit 1 (checksum_mismatch) unless the canonical bundle signature verifies
+  receipt document|bundle|manifest <input> [--format json|yaml] [--out <receipt.json>]
+                              write a lutaml-validation-receipt-v1 for the loader result
+  verify receipt <receipt.json> [--input <file>] [--expected-lml-checksum <sha256:...>]
+                              check the receipt digest, pins and (with --input) that validation matches
 `;
 
 interface GenerateArgs {
@@ -68,6 +86,81 @@ function parseGenerate(args: readonly string[]): GenerateArgs {
 
 function schemaFormat(path: string): SchemaFormat {
   return /\.ya?ml$/i.test(path) ? "yaml" : "json";
+}
+
+type ExportFormat = "json-schema" | "mcp" | "odcs";
+
+interface ExportArgs {
+  readonly format: ExportFormat;
+  readonly bundle: string;
+  readonly roots: readonly string[];
+  readonly profile: ContractProfile;
+  readonly out: string | undefined;
+  readonly title: string | undefined;
+}
+
+function parseExport(args: readonly string[]): ExportArgs {
+  const [format, bundle, ...rest] = args;
+  if (format !== "json-schema" && format !== "mcp" && format !== "odcs") {
+    throw new UsageError("export needs a format: json-schema, mcp or odcs");
+  }
+  if (bundle === undefined) throw new UsageError("missing <bundle>");
+  const roots: string[] = [];
+  let profile: ContractProfile = "strict";
+  let out: string | undefined;
+  let title: string | undefined;
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i] as string;
+    const value = (): string => {
+      i += 1;
+      const next = rest[i];
+      if (next === undefined) throw new UsageError(`${arg} needs a value`);
+      return next;
+    };
+    if (arg === "--root") roots.push(value());
+    else if (arg === "--profile") {
+      const next = value();
+      if (next !== "strict" && next !== "permissive") throw new UsageError(`unknown profile ${next}`);
+      profile = next;
+    } else if (arg === "--out") out = value();
+    else if (arg === "--title") title = value();
+    else throw new UsageError(`unexpected argument ${arg}`);
+  }
+  return { format, bundle, roots, profile, out, title };
+}
+
+function exportContract(args: readonly string[]): number {
+  const parsed = parseExport(args);
+  const bundle = loadBundle(readFileSync(parsed.bundle), schemaFormat(parsed.bundle));
+  const options = {
+    ...(parsed.roots.length > 0 ? { roots: parsed.roots } : {}),
+    profile: parsed.profile,
+    ...(parsed.title === undefined ? {} : { title: parsed.title }),
+  };
+  let document: unknown;
+  let digest: string | undefined;
+  if (parsed.format === "json-schema") {
+    const schema = exportJsonSchema(bundle, options);
+    document = schema;
+    digest = (schema["x-lutaml-contract"] as { contract_digest?: string } | undefined)?.contract_digest;
+  } else if (parsed.format === "mcp") {
+    const tools = exportMcpTools(bundle, options);
+    document = { tools };
+    digest = tools[0]?._meta["lutaml/contract"].contract_digest;
+  } else {
+    const contract = exportOdcsContract(bundle, options);
+    document = contract;
+    const props = contract["customProperties"] as readonly { readonly property: string; readonly value: unknown }[] | undefined;
+    const identity = props?.find((p) => p.property === "lutamlContractIdentity")?.value as { contract_digest?: string } | undefined;
+    digest = identity?.contract_digest;
+  }
+  const text = `${JSON.stringify(document, null, 2)}\n`;
+  if (parsed.out === undefined) process.stdout.write(text);
+  else {
+    writeFileSync(parsed.out, text, "utf8");
+    process.stdout.write(`${digest ?? ""}\n`);
+  }
+  return 0;
 }
 
 /** Generated file content, undefined when absent; anything that is not a regular file reads as a mismatch, never opened. */
@@ -158,6 +251,8 @@ function generate(args: readonly string[]): number {
 
 function verify(args: readonly string[]): number {
   const [what, subject, ...rest] = args;
+  if (what === "signature") return verifySignatureCommand(args.slice(1));
+  if (what === "receipt") return verifyReceiptCommand(args.slice(1));
   if ((what !== "bundle" && what !== "artifacts") || subject === undefined) throw new UsageError("verify bundle|artifacts <path> --expected-sha256 <digest>");
   let expected: string | undefined;
   let bundle: string | undefined;
@@ -185,6 +280,110 @@ function verifyBundleSelf(path: string): string {
   return bundleChecksum(loadBundle(readFileSync(path), schemaFormat(path)));
 }
 
+function optionValue(args: readonly string[], name: string): { readonly value: string; readonly rest: readonly string[] } | undefined {
+  const index = args.indexOf(name);
+  if (index === -1) return undefined;
+  const value = args[index + 1];
+  if (value === undefined) throw new UsageError(`${name} needs a value`);
+  return { value, rest: [...args.slice(0, index), ...args.slice(index + 2)] };
+}
+
+function signCommand(args: readonly string[]): number {
+  if (args[0] !== "bundle") throw new UsageError("sign needs the subject: bundle");
+  let bundlePath: string | undefined;
+  let key: string | undefined;
+  let keyId: string | undefined;
+  let out: string | undefined;
+  for (let i = 1; i < args.length; i += 1) {
+    const arg = args[i] as string;
+    const value = (): string => {
+      i += 1;
+      const next = args[i];
+      if (next === undefined) throw new UsageError(`${arg} needs a value`);
+      return next;
+    };
+    if (arg === "--key") key = value();
+    else if (arg === "--key-id") keyId = value();
+    else if (arg === "--out") out = value();
+    else if (arg.startsWith("--")) throw new UsageError(`unknown option ${arg}`);
+    else if (bundlePath === undefined) bundlePath = arg;
+    else throw new UsageError(`unexpected argument ${arg}`);
+  }
+  if (bundlePath === undefined) throw new UsageError("missing <bundle>");
+  if (key === undefined) throw new UsageError("missing --key");
+  const bundle = loadBundle(readFileSync(bundlePath), schemaFormat(bundlePath));
+  const envelope = signBundle(bundle, readFileSync(key, "utf8"), keyId === undefined ? {} : { keyId });
+  const text = `${JSON.stringify(envelope, null, 2)}\n`;
+  if (out === undefined) process.stdout.write(text);
+  else {
+    writeFileSync(out, text, "utf8");
+    process.stdout.write(`${envelope.payload_sha256}\n`);
+  }
+  return 0;
+}
+
+function verifySignatureCommand(args: readonly string[]): number {
+  if (args[0] !== "bundle") throw new UsageError("verify signature needs the subject: bundle");
+  const subject = args[1];
+  if (subject === undefined) throw new UsageError("missing <bundle>");
+  let rest = args.slice(2);
+  const signature = optionValue(rest, "--signature");
+  if (signature === undefined) throw new UsageError("missing --signature");
+  rest = [...signature.rest];
+  const publicKey = optionValue(rest, "--public-key");
+  if (publicKey === undefined) throw new UsageError("missing --public-key");
+  rest = [...publicKey.rest];
+  if (rest.length > 0) throw new UsageError(`unexpected argument ${rest[0]}`);
+  const bundle = loadBundle(readFileSync(subject), schemaFormat(subject));
+  const envelope = readFileSync(signature.value, "utf8");
+  const key = readFileSync(publicKey.value, "utf8");
+  const digest = verifyBundleSignature(bundle, envelope, key);
+  process.stdout.write(`ok: ${digest}\n`);
+  return 0;
+}
+
+function receiptCommand(args: readonly string[]): number {
+  const [kind, input, ...rest] = args;
+  if (kind !== "document" && kind !== "bundle" && kind !== "manifest") throw new UsageError("receipt needs document, bundle or manifest");
+  if (input === undefined) throw new UsageError("missing <input>");
+  let format: SchemaFormat = schemaFormat(input);
+  let options = rest;
+  const formatOption = optionValue(options, "--format");
+  if (formatOption !== undefined) {
+    if (formatOption.value !== "json" && formatOption.value !== "yaml") throw new UsageError(`unknown format ${formatOption.value}`);
+    format = formatOption.value;
+    options = [...formatOption.rest];
+  }
+  const out = optionValue(options, "--out");
+  if (out !== undefined) options = [...out.rest];
+  if (options.length > 0) throw new UsageError(`unexpected argument ${options[0]}`);
+  const receipt = createValidationReceipt({ input: readFileSync(input), format, kind: kind as ValidationKind });
+  const text = `${JSON.stringify(receipt, null, 2)}\n`;
+  if (out === undefined) process.stdout.write(text);
+  else {
+    writeFileSync(out.value, text, "utf8");
+    process.stdout.write(`${receipt.receipt_digest}\n`);
+  }
+  return 0;
+}
+
+function verifyReceiptCommand(args: readonly string[]): number {
+  const receiptPath = args[0];
+  if (receiptPath === undefined) throw new UsageError("missing <receipt>");
+  let options = args.slice(1);
+  const input = optionValue(options, "--input");
+  if (input !== undefined) options = [...input.rest];
+  const expected = optionValue(options, "--expected-lml-checksum");
+  if (expected !== undefined) options = [...expected.rest];
+  if (options.length > 0) throw new UsageError(`unexpected argument ${options[0]}`);
+  const receipt = verifyValidationReceipt(readFileSync(receiptPath, "utf8"), {
+    ...(input === undefined ? {} : { input: readFileSync(input.value) }),
+    ...(expected === undefined ? {} : { expectedLmlChecksum: expected.value }),
+  });
+  process.stdout.write(`ok: ${receipt.receipt_digest}\n`);
+  return 0;
+}
+
 export function run(argv: readonly string[]): number {
   const [command, file] = argv;
   try {
@@ -205,6 +404,12 @@ export function run(argv: readonly string[]): number {
         return generate(argv.slice(1));
       case "verify":
         return verify(argv.slice(1));
+      case "export":
+        return exportContract(argv.slice(1));
+      case "sign":
+        return signCommand(argv.slice(1));
+      case "receipt":
+        return receiptCommand(argv.slice(1));
       default:
         process.stderr.write(USAGE);
         return 2;

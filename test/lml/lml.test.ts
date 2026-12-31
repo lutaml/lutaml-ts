@@ -358,12 +358,11 @@ describe("untrusted input", () => {
     expect(refusal(loadDocument, evil)?.info.reason).toBe("lambda_default");
   });
 
-  it("parses JSON strictly and keeps the last duplicate key", () => {
-    for (const bad of ['{"lml":1,"model":"M",}', '{"lml":01,"model":"M"}', "{'lml':1}", '{"lml":1,"model":"M"} x', '{"lml":1,"model":"a\nb"}', '{"lml":1,"model":"M","x":NaN}']) {
+  it("parses JSON strictly and refuses duplicate keys like Ruby 4's JSON parser", () => {
+    for (const bad of ['{"lml":1,"model":"M",}', '{"lml":01,"model":"M"}', "{'lml':1}", '{"lml":1,"model":"M"} x', '{"lml":1,"model":"a\nb"}', '{"lml":1,"model":"M","x":NaN}', '{"lml":1,"model":"A","model":"B"}']) {
       expect(reason(bad, "json"), bad).toBe("invalid_document");
     }
-    const loaded = load('{"lml":1,"model":"A","model":"B"}', "json") as { document: { model: string } };
-    expect(loaded.document.model).toBe("B");
+    expect(() => load('{"lml":1,"model":"A","model":"B"}', "json")).toThrow(/duplicate key/);
   });
 });
 

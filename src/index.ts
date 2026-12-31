@@ -24,3 +24,60 @@ export { canonicalManifestJson, generateArtifacts, sha256Of, staleFiles } from "
 export type { ArtifactInput, ArtifactSet, StaleReport } from "./artifacts/index.js";
 export { listArtifactFiles, manifestChecksum, verifyArtifacts, verifyBundleChecksum } from "./lml/verify.js";
 export type { VerifyArtifactsOptions } from "./lml/verify.js";
+export {
+  SIGNATURE_FORMAT,
+  bundleSignaturePayload,
+  manifestSignaturePayload,
+  parseSignatureEnvelope,
+  signBundle,
+  signManifest,
+  signPayload,
+  signatureEnvelopeJson,
+  verifyBundleSignature,
+  verifyManifestSignature,
+  verifyPayload,
+} from "./lml/signature.js";
+export type {
+  SignatureAlgorithm,
+  SignatureEnvelope,
+  SignatureKey,
+  SignOptions,
+} from "./lml/signature.js";
+export {
+  RECEIPT_FORMAT,
+  createValidationReceipt,
+  validationReceiptJson,
+  verifyValidationReceipt,
+} from "./lml/receipt.js";
+export type {
+  CreateValidationReceiptOptions,
+  ValidationKind,
+  ValidationReceipt,
+  ValidationReceiptResult,
+  VerifyValidationReceiptOptions,
+} from "./lml/receipt.js";
+export { applyEvolution, EvolutionError, wireDrop, wireMerge, wireMove, wireRename } from "./evolution/index.js";
+export type { EvolutionErrorCode, EvolutionStep } from "./evolution/index.js";
+export { PathError, parsePath, pathStepLabel, resolvePath } from "./path/index.js";
+export type { GraphPath, PathErrorCode, PathStep } from "./path/index.js";
+export {
+  CONTRACT_IDENTITY_FORMAT,
+  PORTABLE_WIRE_PROFILE,
+  contractIdentity,
+  defaultGeneratorVersion,
+  exportJsonSchema,
+  exportMcpTools,
+  exportOdcsContract,
+  mcpToolName,
+  selectRoots,
+} from "./contract/index.js";
+export type {
+  ContractIdentity,
+  ContractIdentityOptions,
+  ContractProfile,
+  JsonSchemaObject,
+  JsonSchemaOptions,
+  McpTool,
+  OdcsCustomProperty,
+  OdcsExportOptions,
+} from "./contract/index.js";

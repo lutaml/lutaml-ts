@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      - name: Check dependency pins and lockfile
+        run: npm run check-lockfile
       - name: Use a trusted-publishing-capable npm
         run: npm install -g npm@11.5.1
       - name: Install dependencies
@@ -40,5 +42,7 @@ jobs:
         run: >-
           node -e "const fs=require('fs');const
           p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.RELEASE_VERSION;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
+      - name: Clean-install tarball smoke test
+        run: npm run smoke:clean-install
       - name: Publish with provenance
         run: npm publish --provenance --access public

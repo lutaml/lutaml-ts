@@ -33,7 +33,7 @@ export type LoadedDocument =
 
 /** Parses and validates a single v1 or v2 model document. */
 export function loadDocument(bytes: Uint8Array, format: SchemaFormat): LoadedDocument {
-  const raw = parseRaw(bytes, format);
+  const raw = parseRaw(bytes, format, { rejectDuplicateKeys: true });
   const tree = validateRaw(raw, "document") as TreeObject;
   if (tree["lml"] === 1) {
     const canonicalJson = legacyCanonicalJson(raw);
@@ -49,7 +49,7 @@ export const loadBundle: LoadBundle = (bytes: Uint8Array, format: SchemaFormat):
 
 /** Parses and validates a generation manifest. */
 export function loadManifest(bytes: Uint8Array, format: SchemaFormat): Manifest {
-  return validateRaw(parseRaw(bytes, format), "manifest") as unknown as Manifest;
+  return validateRaw(parseRaw(bytes, format, { rejectDuplicateKeys: true }), "manifest") as unknown as Manifest;
 }
 
 export type { Raw };
