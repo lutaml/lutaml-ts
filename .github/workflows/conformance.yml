@@ -45,8 +45,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: lutaml/lutaml
-          # Pinned to the commit that owns scripts/lml/verify_artifacts.rb and lib/lutaml/model/lml/artifact_verifier.rb.
-          ref: e8da9859c01dfe0634dd925493380293795aa9e3
+          # Pinned to the stdlib-only ArtifactVerifier revision that owns
+          # scripts/lml/verify_artifacts.rb (loads no gem dependencies).
+          ref: 82bc49529af85140089b332f28d36930975a6f6e
           path: lutaml
       - name: Set up Ruby (stdlib only; no bundle install)
         uses: ruby/setup-ruby@v1

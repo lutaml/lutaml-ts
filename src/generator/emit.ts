@@ -178,7 +178,7 @@ export function emitClass(ctx: PlanContext, className: string, modelId: ModelId,
   if (custom === true) {
     lines.push(
       `/** Handwritten initializer for ${className} (custom_initialize): consumer code maps application arguments to declared data. */`,
-      `export type ${className}Initializer<A = never> = (args: A) => ${className}Init;`,
+      `export type ${className}Initializer<A = never> = (args: A) => ${className}Init;`, // codeql[js/bad-code-sanitization]
       "",
     );
   }

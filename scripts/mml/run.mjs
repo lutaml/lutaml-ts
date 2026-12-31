@@ -94,16 +94,62 @@ for (const suite of SUITES) {
 
 // Variant "as-is" runs files untouched. Variant "ns-injected" adds the MathML
 // namespace to a root <math> that has none (the only rewrite; written to outDir).
+/** Finds the first <math ...> start tag after XML comments, processing instructions and DOCTYPE. */
+function findMathStart(text) {
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf("<", i);
+    if (lt < 0) return null;
+    if (text.startsWith("<!--", lt)) {
+      const end = text.indexOf("-->", lt + 4);
+      if (end < 0) return null;
+      i = end + 3;
+      continue;
+    }
+    if (text.startsWith("<?", lt)) {
+      const end = text.indexOf("?>", lt + 2);
+      if (end < 0) return null;
+      i = end + 2;
+      continue;
+    }
+    if (text.startsWith("<!", lt)) {
+      const bracket = text.indexOf("[", lt + 2);
+      const close = text.indexOf(">", lt + 2);
+      if (close < 0) return null;
+      if (bracket !== -1 && bracket < close) {
+        const subset = text.indexOf("]", bracket + 1);
+        const end = subset < 0 ? -1 : text.indexOf(">", subset + 1);
+        if (end < 0) return null;
+        i = end + 1;
+      } else {
+        i = close + 1;
+      }
+      continue;
+    }
+    if (text[lt + 1] === "/") {
+      const end = text.indexOf(">", lt + 2);
+      if (end < 0) return null;
+      i = end + 1;
+      continue;
+    }
+    const end = text.indexOf(">", lt + 1);
+    if (end < 0) return null;
+    if (text.startsWith("<math", lt) && /[\s/>]/.test(text[lt + 5] ?? "")) return { start: lt, end: end + 1 };
+    i = end + 1;
+  }
+  return null;
+}
+
 const injectedDir = join(outDir, "injected");
 const variants = { "as-is": new Map(all.map((f) => [f, f])), "ns-injected": new Map() };
 let hasNs = 0;
 for (const f of all) {
   const text = readFileSync(f, "utf8");
-  const root = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<\?[\s\S]*?\?>/g, "").replace(/<!DOCTYPE[^>]*(\[[\s\S]*?\])?\s*>/i, "").match(/<math\b[^>]*>/);
-  if (root && !/\sxmlns\s*=/.test(root[0])) {
+  const root = findMathStart(text);
+  if (root && !/\sxmlns\s*=/.test(text.slice(root.start, root.end))) {
     const target = join(injectedDir, relative(corpora, f));
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, text.replace(/<math\b/, `<math xmlns="${NS}"`));
+    writeFileSync(target, `${text.slice(0, root.start)}<math xmlns="${NS}"${text.slice(root.start + 5)}`);
     variants["ns-injected"].set(f, target);
   } else hasNs++;
 }

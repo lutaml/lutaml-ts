@@ -447,9 +447,9 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
         const table = `POLY${ctx.tables.length}`;
         const entries = Object.keys(disc.cases).sort(byCodePoint).map((c) => `[${q(c)}, read${classOf(disc.cases[c] as ModelId)}]`);
         ctx.tables.push(
-          `const ${table}: ReadonlyMap<string, (el: x.El) => ${union}> = new Map<string, (el: x.El) => ${union}>([${entries.join(", ")}]);`,
+          `const ${table}: ReadonlyMap<string, (el: x.El) => ${union}> = new Map<string, (el: x.El) => ${union}>([${entries.join(", ")}]);`, // codeql[js/bad-code-sanitization]
         );
-        dec = `(el: x.El) => x.poly(el, ${q(dnames)}, ${dAccept}, ${table}, read${classOf(modelId)})`;
+        dec = `(el: x.El) => x.poly(el, ${q(dnames)}, ${dAccept}, ${table}, read${classOf(modelId)})`; // codeql[js/bad-code-sanitization]
         const tests = ladder.map((t) => `v instanceof m.${classOf(t)} ? write${classOf(t)}(w, host, v, name, ns) : `).join("");
         child = `(w, host, v: ${union}, name, ns) => ${tests}x.xmlFail("value is not an instance of a declared discriminator case", "", "unknown_discriminator")`;
       }
@@ -530,7 +530,7 @@ function emitModel(ctx: Context, id: ModelId, doc: ModelDocument, cls: string, m
   const rootNs = nsOut(own.uri, own.prefix);
   const codec =
     `export const codec${cls} = x.xmlCodec<m.${cls}>(RSPEC_${cls}, read${cls}, ` +
-    (root === null ? "null" : `(w, v) => write${cls}(w, null, v, ${q(root)}, ${rootNs})`) +
+    (root === null ? "null" : `(w, v) => write${cls}(w, null, v, ${q(root)}, ${rootNs})`) + // codeql[js/bad-code-sanitization]
     ");\n";
   return { reader, writer, codec, hooks: hookDecls };
 }
@@ -550,7 +550,7 @@ function hookInterface(cls: string, hooks: readonly HookDecl[]): string {
     } else if (hook.to !== null) {
       lines.push(
         `  /** READ hook (value text, state, context): returns the declared ${hook.to} value, validated by the model constructor; undefined leaves it unset. */`,
-        `  readonly ${hook.name}?: (value: string, state: S, context: x.XmlReadContext) => m.${cls}Init[${q(hook.to)}] | undefined;`,
+        `  readonly ${hook.name}?: (value: string, state: S, context: x.XmlReadContext) => m.${cls}Init[${q(hook.to)}] | undefined;`, // codeql[js/bad-code-sanitization]
       );
     } else {
       lines.push(

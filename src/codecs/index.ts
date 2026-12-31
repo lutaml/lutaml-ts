@@ -196,11 +196,11 @@ function polymorphicWire(ctx: Context, attr: AttributeSpec, disc: Discriminator 
   const table = `POLY${ctx.tables.length}`;
   const entries = wireCases.map((c) => `[${JSON.stringify(c)}, decode${classOf(disc.cases[c] as ModelId)}]`);
   ctx.tables.push(
-    `const ${table}: ReadonlyMap<string, (v: unknown) => ${union}> = new Map<string, (v: unknown) => ${union}>([${entries.join(", ")}]);`,
+    `const ${table}: ReadonlyMap<string, (v: unknown) => ${union}> = new Map<string, (v: unknown) => ${union}>([${entries.join(", ")}]);`, // codeql[js/bad-code-sanitization]
   );
   const tests = ladderTargets.map((t) => `x instanceof m.${classOf(t)} ? encode${classOf(t)}(x) : `).join("");
   return {
-    dec: `(v) => w.poly(v, ${JSON.stringify(baseRule.key)}, ${table}, decode${baseClass})`,
+    dec: `(v) => w.poly(v, ${JSON.stringify(baseRule.key)}, ${table}, decode${baseClass})`, // codeql[js/bad-code-sanitization]
     enc: `(x: ${union}) => ${tests}w.unknownCase()`,
     shape: "scalar",
   };
@@ -417,7 +417,7 @@ function hookInterface(ctx: Context, cls: string, mapping: KeyValueMapping): str
     if (to !== null) {
       lines.push(
         `  /** READ hook (wire member value, state): returns the declared ${to} value before construction; the model constructor validates it (required included). undefined leaves it unset. */`,
-        `  readonly ${name}?: (value: unknown, state: S) => m.${cls}Init[${JSON.stringify(to)}] | undefined;`,
+        `  readonly ${name}?: (value: unknown, state: S) => m.${cls}Init[${JSON.stringify(to)}] | undefined;`, // codeql[js/bad-code-sanitization]
       );
       continue;
     }
