@@ -3,8 +3,11 @@
 TypeScript/Node.js runtime for the LML cross-language schema
 ([LML contract](https://github.com/lutaml/lutaml/blob/main/docs/_references/lml-contract.adoc)):
 strict LML document and bundle validation, deterministic TypeScript model and
-codec generation (JSON, YAML and XML), exact-value helpers, artifact manifest
-generation and verification, and the `lutaml` CLI.
+codec generation (JSON, YAML and XML), exact-value helpers, wire evolution
+steps, graph-path parsing and data resolution, agent contract export (JSON
+Schema 2020-12, MCP tools and ODCS v3.2), detached canonical signatures,
+validation receipts, artifact manifest generation and verification, and the
+`lutaml` CLI.
 
 Requires Node.js 22 or newer. The package is ESM and has no Ruby dependency to
 build, test or consume. Installing fetches the `moxml-ts` git dependency (used
@@ -13,19 +16,26 @@ by generated XML codecs), so installation needs GitHub access; CI supplies
 committed Ruby oracle vectors.
 
 ```sh
+npm run check-lockfile
 npm ci
 npm test
 npm run build
+npm run smoke:browser
+npm run smoke:clean-install
 npm pack --dry-run
 ```
 
-`npm test` runs the TypeScript typecheck, the Vitest suite (LML goldens, JSON,
-YAML and XML oracle replays, generator, artifacts, CLI and cross-runtime
-conformance vectors) and the original Node test-runner compatibility suite.
-CI runs the same checks on Node.js 22 and 24, plus the artifact conformance
-workflow that verifies generated output with Ruby's `ArtifactVerifier`.
-Dependency versions are pinned in `package.json`; `package-lock.json` pins the
-`moxml-ts` git dependency. The package exports ESM JavaScript and TypeScript
+`npm test` runs the TypeScript typecheck, the Vitest suite (LML goldens, the
+325-case Ruby validation parity table, JSON, YAML and XML oracle replays,
+generator, artifacts, CLI, contract export, signatures and receipts, and
+cross-runtime conformance vectors) and the original Node test-runner
+compatibility suite. CI runs the same checks on Node.js 22 and 24, a browser
+bundle smoke job and a clean-install tarball smoke job on Node.js 22, plus the
+artifact conformance workflow that verifies generated output with Ruby's
+`ArtifactVerifier`. `npm run check-lockfile` verifies exact dependency pins,
+commit-pinned git dependencies and lockfile integrity digests. Dependency
+versions are pinned in `package.json`; `package-lock.json` pins the `moxml-ts`
+git dependency. The package exports ESM JavaScript and TypeScript
 declarations from `dist`.
 
 ## Validation API
@@ -112,15 +122,36 @@ runtime exports mapped to vectors in `test/conformance/surface.json`. In brief:
   ordered/mixed content, `any_attribute` and hooks are supported as documented
   in [`docs/serialization-hooks.md`](docs/serialization-hooks.md) and
   [`docs/xml-capabilities.md`](docs/xml-capabilities.md).
+- **Evolution and paths:** `applyEvolution` and `wireRename`, `wireMove`,
+  `wireMerge`, `wireDrop` reproduce Ruby `EvolutionSteps` as declarative wire
+  steps; `parsePath` mirrors the shared `ruby_path_parity.json` graph path
+  syntax and `resolvePath` reads attribute and index steps from plain data.
+  Structural selectors (`@children`, `@links`, `@residue`) parse but refuse
+  `unsupported_path` without a live graph.
+- **Agent contracts, signatures and receipts:** `contractIdentity`,
+  `exportJsonSchema` (strict `portable-exact-json-v1` and permissive
+  profiles), `exportMcpTools`, `exportOdcsContract` (validated against the
+  ODCS v3.2 schema), `signBundle`/`verifyBundleSignature` and
+  `signManifest`/`verifyManifestSignature` (Ed25519, ECDSA P-256 and RSA
+  >= 2048 with real Node crypto), and `createValidationReceipt`/
+  `verifyValidationReceipt`; the CLI adds `export`, `sign`, `receipt`,
+  `verify signature` and `verify receipt`. See
+  [`docs/contract-and-signing.md`](docs/contract-and-signing.md) and
+  [`docs/usage-recipes.md`](docs/usage-recipes.md).
 - **Not provided:** TOML/INI codecs, LML text (`.lml`) compiler and includes,
-  live graph kernel/path lenses, grammar pipeline, canonical equivalence and
-  WASM binding. These remain in `lutaml-rs`, `lutaml-py` or Ruby.
+  live graph kernel and path editing, grammar pipeline, canonical equivalence
+  and WASM binding. These remain in `lutaml-rs`, `lutaml-py` or Ruby.
 
 Cross-runtime conformance uses the shared `core-v2` LML package (vendored
 byte-identical at `test/fixtures/lml_conformance/core`; TypeScript's required
-profile is `portable-exact-json-v1`), Ruby-generated JSON/YAML/XML oracles, the
-shared exact-value and float vectors, and the artifact digest verified by Ruby's
-`ArtifactVerifier` in `.github/workflows/conformance.yml`. See
+profile is `portable-exact-json-v1`), the 325-case Ruby `DocumentValidator`
+parity table derived from `lutaml/lutaml-rs`, the shared `lutaml-testsuite`
+portable corpus, the Ruby graph path parity table, Ruby-generated JSON/YAML/XML
+oracles, the shared exact-value and float vectors, and the artifact digest
+verified by Ruby's `ArtifactVerifier` in `.github/workflows/conformance.yml`.
+The machine-readable TypeScript status for the website conformance dashboard
+is [`docs/parity-report.json`](docs/parity-report.json), checked by
+`test/conformance/parity-report.test.ts`. See
 [`docs/runtime-surface.md`](docs/runtime-surface.md) for every vector set and
 the per-runtime boundary against `lutaml-rs` and `lutaml-py`.
 
@@ -142,9 +173,16 @@ npm test
 
 The cross-runtime oracle vectors have their own generators and pinned
 provenance: `test/json/oracle/generate.rb`, `test/yaml/oracle/generate.rb` and
-`test/xml/oracle/generate.rb`. The shared LML core package is copied
-byte-identical from `lutaml/lutaml` `spec/fixtures/lml_conformance/core`; its
-hash is pinned in `test/conformance/surface.json`.
+`test/xml/oracle/generate.rb`. The Ruby validation parity table
+(`test/lml/fixtures/ruby_parity_validation.json`) is derived from
+`lutaml/lutaml-rs` `tests/fixtures/ruby-parity.json` at `193e17f`; the graph
+path table (`test/path/fixtures/ruby_path_parity.json`) is copied from the same
+revision; the portable corpus (`test/fixtures/lutaml_testsuite/portable/`) is
+copied from `lutaml/lutaml-testsuite` at `85de8ef`; and the ODCS v3.2 schema
+fixture records its Bitol revision and digest. The shared LML core package is
+copied byte-identical from `lutaml/lutaml`
+`spec/fixtures/lml_conformance/core`; its hash is pinned in
+`test/conformance/surface.json`.
 
 ## Scope and ecosystem
 

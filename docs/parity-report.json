@@ -1,0 +1,209 @@
+{
+  "schema": "lutaml-ts-parity-report-v1",
+  "generated": "2026-12-31",
+  "runtime": {
+    "name": "lutaml-ts",
+    "package": "lutaml",
+    "language": "TypeScript",
+    "module": "ESM",
+    "engines": "node >= 22",
+    "repository": "https://github.com/lutaml/lutaml-ts",
+    "required_wire_profile": "portable-exact-json-v1",
+    "contract_schema_profiles": ["strict", "permissive"]
+  },
+  "surfaces": {
+    "runtime_exports": 89,
+    "export_index": "test/conformance/surface.json",
+    "json_codecs": "portable-exact-json-v1 only; exact values as strings; Ruby-native JSON refused",
+    "yaml_codecs": "caller-supplied YAML library; parsed tree, key order and model data parity",
+    "xml_codecs": "moxml-ts facade; tree and model-data parity, no byte parity",
+    "hooks": ["key-value hooks", "XML hooks", "withHooks", "custom_initialize stubs"],
+    "evolution": ["applyEvolution", "wireRename", "wireMove", "wireMerge", "wireDrop"],
+    "paths": ["parsePath", "pathStepLabel", "resolvePath"],
+    "contract_exports": ["contractIdentity", "exportJsonSchema", "exportMcpTools", "exportOdcsContract"],
+    "signatures": {
+      "format": "lutaml-detached-signature-v1",
+      "algorithms": ["ed25519", "ES256", "RS256"],
+      "crypto": "Node crypto with real asymmetric keys"
+    },
+    "validation_receipts": {
+      "format": "lutaml-validation-receipt-v1",
+      "kinds": ["document", "bundle", "manifest"]
+    },
+    "cli_commands": [
+      "version",
+      "check-version",
+      "generate",
+      "verify bundle",
+      "verify artifacts",
+      "verify signature",
+      "verify receipt",
+      "export",
+      "sign",
+      "receipt"
+    ]
+  },
+  "conformance": {
+    "core_v2": {
+      "source_revision": "8a8ef040963b7965388b01b58af33af2b0995f91",
+      "shared_cases": 5,
+      "required_ts_profile": "portable-exact-json-v1",
+      "required_case_ids": ["core-json-portable-exact"],
+      "result": "passing; Ruby-native profile cases refused by the portable reader"
+    },
+    "ruby_validation_parity": {
+      "fixture": "test/lml/fixtures/ruby_parity_validation.json",
+      "source_repository": "lutaml/lutaml-rs",
+      "source_revision": "193e17f3aac03a6f3955f7aedf23b70a00e61e0f",
+      "cases": 325,
+      "documents": 262,
+      "bundles": 63,
+      "accepted_by_ruby": 123,
+      "recorded_ruby_checksums": 96,
+      "ts_outcome_agreement": "323/325",
+      "ts_checksum_mismatches": 0,
+      "documented_ts_divergences": [
+        {
+          "case": "v2_custom_initialize",
+          "ruby": "ERR custom_initialize",
+          "ts": "OK",
+          "reason": "The optional custom_initialize:true marker is accepted by TS and Rust; the Ruby producer has not landed it."
+        },
+        {
+          "case": "v1_json_number_1e999",
+          "ruby": "OK",
+          "ts": "ERR invalid_document",
+          "reason": "The v1 JSON float overflows binary64; Ruby's parser accepts Infinity with a json-library-dependent checksum, Rust refuses unsupported_type, and TS refuses invalid_document."
+        }
+      ],
+      "shared_refusal": {
+        "case": "r2_dup_key_v1_text",
+        "ruby": "RUBYEXC JSON::ParserError",
+        "ts": "ERR invalid_document",
+        "reason": "Ruby 4's JSON parser and TS both refuse duplicate keys; TS reports LmlError invalid_document."
+      }
+    },
+    "json_oracle": {
+      "fixture": "test/json/fixtures/oracle.json",
+      "cases": 30,
+      "exact_cases": 25,
+      "strict_divergences": 2,
+      "ruby_errors": 3,
+      "json_schema_parity": "25 accepted cases validate and 5 refused cases fail the strict schema"
+    },
+    "yaml_oracle": {
+      "fixture": "test/yaml/fixtures/oracle.json",
+      "lutaml_version": "0.12.73",
+      "source_revision": "e8da9859c01dfe0634dd925493380293795aa9e3",
+      "cases": 18,
+      "exact_cases": 15,
+      "strict_divergences": 2,
+      "ruby_errors": 1
+    },
+    "xml_oracle": {
+      "fixture": "test/xml/fixtures/oracle.json",
+      "cases": 32,
+      "documented_divergences": 7,
+      "comparison": "XML tree and model data, not bytes"
+    },
+    "exact_vectors": {
+      "fixture": "test/values/exact-vectors.json",
+      "decimals": 18,
+      "rationals": 15,
+      "source": "Ruby BigDecimal#to_s('F') / rational vectors"
+    },
+    "testsuite_portable_corpus": {
+      "fixture": "test/fixtures/lutaml_testsuite/portable/",
+      "source_repository": "lutaml/lutaml-testsuite",
+      "source_revision": "85de8efc2087dbcb969a1ba50d6f0d15dbae685a",
+      "kennel_runtime_sample": "byte-identical",
+      "contract_exports_validated": true,
+      "hooks_bundle_contract_export": "refused unsupported_mapping by name; codecs generate"
+    },
+    "graph_path_parity": {
+      "fixture": "test/path/fixtures/ruby_path_parity.json",
+      "source_repository": "lutaml/lutaml-rs",
+      "source_revision": "193e17f3aac03a6f3955f7aedf23b70a00e61e0f",
+      "accepted_paths": 13,
+      "refused_paths": 9
+    },
+    "odcs_v3_2": {
+      "schema_fixture": "test/contract/fixtures/odcs-json-schema-v3.2.0.json",
+      "source_repository": "bitol-io/open-data-contract-standard",
+      "source_revision": "1507cf4985f2186e1cba7c18d902b83804664075",
+      "validation": "strict and permissive contracts validate against the vendored ODCS v3.2 schema"
+    }
+  },
+  "boundaries": [
+    {
+      "area": "JSON wire profile",
+      "state": "portable-exact-json-v1 only",
+      "detail": "Ruby-native JSON numbers and duplicate keys are refused; export portable text with Lml.portable_json."
+    },
+    {
+      "area": "XML parity",
+      "state": "tree and model-data equality",
+      "detail": "Byte equality with Ruby's pretty-printed XML is not claimed; DOCTYPE, >255 attributes and malformed input are refused by name."
+    },
+    {
+      "area": "TOML and INI codecs",
+      "state": "not provided",
+      "detail": "toml is accepted in the LML capability vocabulary, but no TOML or INI model or codec generator is provided."
+    },
+    {
+      "area": "LML text compiler",
+      "state": "not provided",
+      "detail": "The package consumes JSON/YAML LML documents and bundles; .lml source parsing, includes and schemas remain in other runtimes."
+    },
+    {
+      "area": "Live graph kernel and path editing",
+      "state": "not provided",
+      "detail": "parsePath mirrors the shared path syntax and resolvePath reads plain data; structural selectors (@children, @links, @residue) and graph editing refuse unsupported_path."
+    },
+    {
+      "area": "Model DSL and evolution closures",
+      "state": "Ruby-host-only",
+      "detail": "Ruby model declarations and evolution from: closures do not travel in bundles; TS provides declarative wire evolution steps (applyEvolution) instead."
+    },
+    {
+      "area": "Serialization hooks in declarative contracts",
+      "state": "explicit refusal",
+      "detail": "Generated codecs support hooks, but exportJsonSchema, exportMcpTools and exportOdcsContract refuse hook mappings with unsupported_mapping."
+    },
+    {
+      "area": "Grammar pipeline and constrained generation",
+      "state": "not provided",
+      "detail": "Grammar features remain in other runtimes."
+    },
+    {
+      "area": "Canonical equivalence (C14N, JCS, YAML diff)",
+      "state": "not provided",
+      "detail": "Only LML canonical JSON and checksum identities are provided."
+    },
+    {
+      "area": "WASM binding",
+      "state": "not provided",
+      "detail": "Generated models and JSON/YAML codecs are browser-safe; no WASM binding is published in this package."
+    },
+    {
+      "area": "Node-only helpers",
+      "state": "Node-only",
+      "detail": "Signatures, receipts, contract export and filesystem loaders use Node modules; generated model and key-value codec code does not."
+    }
+  ],
+  "verification": {
+    "commands": [
+      "npm run check-lockfile",
+      "npm test",
+      "npm run build",
+      "npm run smoke:browser",
+      "npm run smoke:clean-install"
+    ],
+    "local_results": {
+      "check_lockfile": "ok (lockfileVersion 3, 7 direct pins, 80 packages)",
+      "build": "ok",
+      "smoke_browser": "ok (iife bundle, 16744 bytes, 5 models, no Node globals)",
+      "smoke_clean_install": "ok (version 0.1.0, tarball install, CLI generate and check-version)"
+    }
+  }
+}

@@ -53,3 +53,12 @@ transpiled, and the generator emits a typed interface per hooked model that the 
   document's `createCData` (literal entities and Unicode as written; empty values omitted); parsed CDATA tokens of ordered
   or mixed models are written back. A value containing `]]>` is refused (`not_serializable`) because splitting it would
   not read back as one value; `cdata` on a model-valued element rule is refused at generation.
+
+## Declarative contract export boundary
+Generated codecs execute the hook implementations supplied by the consumer. The
+declarative contract exporters (`exportJsonSchema`, `exportMcpTools` and
+`exportOdcsContract`) cannot describe hook-supplied values, so any mapping that
+carries `custom` hooks refuses with `unsupported_mapping` and names the rule
+instead of emitting a schema that would omit or mis-type the hooked data.
+Models without hooks can be exported alongside hooked models only by selecting
+a root whose reachable graph does not include a hooked mapping.
