@@ -179,7 +179,10 @@ class JsonParser {
       const key = this.string();
       this.space();
       if (this.src[this.pos++] !== ":") this.error("expected :");
-      // Without the option a duplicate key keeps the last value in its first position (legacy v1, as Ruby).
+      // Loaders pass rejectDuplicateKeys: Ruby 4's JSON parser (json 3.x) refuses a
+      // repeated key in JSON text, and the LML loaders apply the same rule to every
+      // document kind. Without the option the parser keeps the last value in its
+      // first position (low-level use only).
       if (this.options.rejectDuplicateKeys && out.has(key)) {
         fail("invalid_document", `duplicate key ${JSON.stringify(key)}`, "");
       }
