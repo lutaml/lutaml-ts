@@ -1,0 +1,11 @@
+{
+  "repository": "lutaml/lutaml-testsuite",
+  "revision": "85de8efc2087dbcb969a1ba50d6f0d15dbae685a",
+  "source_directory": "corpus/portable",
+  "files": {
+    "ruby-polymorphic-kennel.bundle.json": "sha256:1d52c748f64fedf847afe349c78599f601516579eb4aedff9fbe42e27cc4da7e",
+    "serialization_hooks_bundle.json": "sha256:43ae0211df57575396e43bfb4beff854be32b3d54ae40a3659224ac7b4196e7a",
+    "runtime_samples.json": "sha256:64ab9074323e5615f865941d9b169cd211add743569fd2be5a5960d03c3c7397"
+  },
+  "note": "Copied byte-identical from the shared cross-runtime testsuite corpus/portable."
+}
